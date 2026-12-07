@@ -27,6 +27,7 @@
 | **v2.0** | Đặc tả lại theo code; thêm FR-17 (cộng đồng), FR-18 (soạn thiệp điện thoại), FR-19 (trình soạn web trực quan), FR-20 (hiệu ứng đợt 2), FR-21 (thư viện 12 mẫu). |
 | cập nhật 01/12/2026 | Hoàn thiện 12 mẫu + hiệu ứng đợt 2; duyệt đánh giá & giới hạn lượt truy cập trang chủ; nâng cấp nút đăng nhập Google (`AuthForm.tsx`); tự động lưu bản nháp cục bộ (`localStorage`); gỡ bỏ hẳn tính năng Donate QR; dọn tài liệu dư thừa. |
 | cập nhật 05/12/2026 | Trình soạn mở cho khách dùng thử, chỉ đăng nhập khi xuất bản; gợi ý 4 bước; thẻ đánh giá nhanh sau xuất bản; thêm 3 mẫu Noel & Tết (tổng 15). Sửa lỗi: giữ nháp đang điền dở, dời ngày mẫu đã qua, cảnh báo chữ mẫu trước khi xuất bản, giữ `next` khi đăng nhập hỏng, ảnh QR xem trước (`H6`), mẫu `holiday` thiếu phần tương tác (`T-84`), trang xem thử còn chữ trong ngoặc (`T-85`). |
+| cập nhật 06/12/2026 | Gắn secret `SITE_URL`, `CRON_SECRET` trên GitHub; cron dọn dữ liệu chạy tay thành công trên production (`T-76`). |
 
 ## 1. Tổng quan & phạm vi
 
@@ -323,7 +324,7 @@ Số lượng mẫu đợt đầu, có lưu id mẫu vào thư hay không: xem C
 `/l/[slug]` hiện phong bì dưới 2 giây trên 4G; ảnh web tải lười; mở phong bì và cuộn mượt. iOS Safari 16+, Chrome Android, Chrome/Edge/Safari desktop, và trình duyệt nhúng Threads/Messenger/Instagram/Zalo.
 
 ### 4.3. Dọn dữ liệu (60 ngày)
-Thư hết hạn sau 60 ngày (`expires_at`); `GET /api/letters/[slug]` từ chối thư quá hạn. Cron (GitHub Actions gọi hằng ngày, xem C-07; còn chờ gắn secret `T-76`) xóa thư quá hạn, ảnh/nhạc mồ côi sau 24 giờ không gắn thư nào, và sổ đếm giới hạn cũ hơn 48 giờ. Không có chức năng tải bản lưu (ZIP/HTML); web gợi ý quay màn hình và nhắc hạn (hiện ở Thiệp của tôi). Tài khoản không bị xóa theo thư.
+Thư hết hạn sau 60 ngày (`expires_at`); `GET /api/letters/[slug]` từ chối thư quá hạn. Cron (GitHub Actions gọi hằng ngày, xem C-07; đã gắn secret và chạy tay thành công ngày 06/12/2026, `T-76`) xóa thư quá hạn, ảnh/nhạc mồ côi sau 24 giờ không gắn thư nào, và sổ đếm giới hạn cũ hơn 48 giờ. Không có chức năng tải bản lưu (ZIP/HTML); web gợi ý quay màn hình và nhắc hạn (hiện ở Thiệp của tôi). Tài khoản không bị xóa theo thư.
 
 ### 4.4. Bảo mật & chống spam
 - Supabase bật RLS, không có policy cho anon; chỉ server truy cập bằng service role.
@@ -401,7 +402,7 @@ export const PRINT_CONFIG = {
 Mở rộng cho FR-19: thêm tin nhắn iframe → trình soạn `{ source: 'pls-preview', type: 'select', sectionId }` trong `preview-bridge.ts`; không thêm API.
 
 ## 6. Lộ trình & quy tắc làm việc
-- Chặng 1–4 và bộ FR-18 → FR-21 đều đã code xong (363 unit tests pass, `eslint`, `typecheck`, `next build` pass). Các lỗi đã ghi (`B11`, `H6`, `T-84`, `T-85`) đều đã sửa. Phần còn lại gồm: chạy các Gate kiểm thử vật lý / máy thật của Chủ dự án (`T-49`, `T-23A`, `T-56`, `T-61`, `T-73`, `T-23B`), gắn Google OAuth Client ID/Secret trên Supabase, và chạy cron/deploy (`T-76`, `T-25`).
+- Chặng 1–4 và bộ FR-18 → FR-21 đều đã code xong (363 unit tests pass, `eslint`, `typecheck`, `next build` pass). Các lỗi đã ghi (`B11`, `H6`, `T-84`, `T-85`) đều đã sửa. Phần còn lại gồm: chạy các Gate kiểm thử vật lý / máy thật của Chủ dự án (`T-49`, `T-23A`, `T-56`, `T-61`, `T-73`, `T-23B`), gắn Google OAuth Client ID/Secret trên Supabase, và bước ra mắt (`T-25`). Cron dọn dữ liệu đã chạy thành công trên production (`T-76`).
 - Quy tắc bắt buộc: (1) PDF thiệp = ảnh chụp Stage `pixelRatio: 2`, đã ẩn Transformer và khung lề; chữ phong bì cũng là ảnh; không `pdf.text()`; (2) chỉ lưu tọa độ logic `1760 x 1240`, kích thước in chỉ từ `PRINT_CONFIG`; (3) miễn phí hoàn toàn (đã bỏ Donate QR); (4) commit sau mỗi task.
 
 ## 7. Cần chủ dự án chốt & trạng thái thực tế
@@ -416,7 +417,7 @@ Các mục C-01 → C-12 đã chốt và đa số đã áp dụng vào code (`Ba
 | C-04 | Nhạc | Đủ nhạc tự tải lên (<= 5 MB, cắt <= 110 giây); 8 bài WAV vẫn trong `public/audio/` | Giữ nhạc tự tải lên; 8 bài có sẵn chờ chủ dự án xác nhận quyền dùng & nén MP3 | **Chờ xác nhận bản quyền 8 bài** |
 | C-05 | Lời kết trang cuộn | Đã có dòng credit, nhắc quay màn hình và ngày tự xóa sau 60 ngày (ẩn trên `/xem-thu`) | Đưa lại nhắc hạn 60 ngày và dòng credit nhỏ cuối trang | **Đã xong (`dd05ecd`)** |
 | C-06 | Cộng đồng trang chủ | Đánh giá mặc định chờ duyệt (`0005_review_moderation.sql`); giới hạn visit 3 lần/IP/giờ | Duyệt mới hiện (`approved`); giới hạn lượt truy cập | **Đã xong (`dd05ecd`)** |
-| C-07 | Nơi chạy production và lịch cron | Đã có Cloudflare Workers (`wrangler.jsonc`) + `.github/workflows/cleanup.yml` chạy hàng ngày | Production trên Cloudflare Workers; GitHub Actions gọi `/api/cron/cleanup` | **Đã có workflow; chờ test chạy `E5`** |
+| C-07 | Nơi chạy production và lịch cron | Đã có Cloudflare Workers (`wrangler.jsonc`) + `.github/workflows/cleanup.yml` chạy hàng ngày | Production trên Cloudflare Workers; GitHub Actions gọi `/api/cron/cleanup` | **Đã gắn secret; chạy tay thành công 06/12/2026 (`T-76`)** |
 | C-08 | Sửa chữ trực tiếp trên bản xem trước web | Sửa trong bảng thuộc tính | Chưa làm; sửa trong bảng thuộc tính | **Đã chốt (chưa làm)** |
 | C-09 | Phạm vi hiệu ứng | Chỉ danh sách FR-20 đợt 2; 1 lớp hạt | Chỉ danh sách đợt 2 FR-20; bỏ 4 phong cách đợt 2 | **Đã xong (`734e49c`, `eb096fd`)** |
 | C-10 | Thư viện mẫu | 15 mẫu (thêm 3 mẫu Noel & Tết ngày 05/12/2026); không lưu id mẫu | 3 mẫu trang mỗi dịp (12 mẫu); không lưu id mẫu | **Đã xong (`67545ba`, `0c27f4d`)** |
