@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { fontFamilyOf } from "@/components/letter/hooks";
 import { Button } from "@/components/ui/button";
+import { goBackSilently, isOwnBack, watchOwnBacks } from "@/lib/editor/own-back";
 import { currentElements, useEditorStore } from "@/lib/editor/store";
 import { TEXT_DEFAULTS } from "@/lib/render/text";
 import { LIMITS } from "@/lib/validation";
@@ -25,9 +26,6 @@ function useViewportTop() {
   }, []);
   return top;
 }
-
-/** Bỏ qua một lần popstate do chính hộp sửa gọi history.back() khi đóng. */
-let ignoreNextPop = false;
 
 /**
  * Điện thoại: chữ trên canvas quá nhỏ để gõ trực tiếp. Hộp nhập riêng nằm ở mép trên vùng nhìn
@@ -54,22 +52,18 @@ function MobileTextDialog({
   // Next.js nhận pushState gốc vào router nên không tải lại trang.
   useEffect(() => {
     let poppedByUser = false;
+    watchOwnBacks();
     window.history.pushState(null, "");
-    const onPop = () => {
-      if (ignoreNextPop) {
-        ignoreNextPop = false;
-        return;
-      }
+    const onPop = (event: PopStateEvent) => {
+      // Lần lùi do hộp trước tự gọi khi đóng, không phải người dùng bấm Quay lại.
+      if (isOwnBack(event)) return;
       poppedByUser = true;
       close.current();
     };
     window.addEventListener("popstate", onPop);
     return () => {
       window.removeEventListener("popstate", onPop);
-      if (!poppedByUser) {
-        ignoreNextPop = true;
-        window.history.back();
-      }
+      if (!poppedByUser) goBackSilently();
       if (opener instanceof HTMLElement && opener !== document.body && opener.isConnected) {
         opener.focus({ preventScroll: true });
       }

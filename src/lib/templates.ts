@@ -437,6 +437,15 @@ export const findTemplate = (idOrType: string | null | undefined): Template | un
   TEMPLATE_LIBRARY.find((template) => template.id === idOrType) ??
   TEMPLATES.find((template) => template.type === idOrType);
 
+/**
+ * Trang xem thử mà mã QR của bản in thử mở: đúng mẫu đang dùng (ví dụ Tết đỏ) nếu vẫn cùng dịp
+ * với thư, không thì trang mẫu mặc định của dịp.
+ */
+export const samplePreviewId = (sampleId: string | null, type: TemplateType): string =>
+  sampleId && TEMPLATE_LIBRARY.some((template) => template.id === sampleId && template.type === type)
+    ? sampleId
+    : type;
+
 const toElements = (face: FaceId, prefix: string, drafts: Draft[]): CanvasElement[] =>
   drafts.map((element, zIndex) => ({
     rotation: 0,
