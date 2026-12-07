@@ -44,7 +44,7 @@ export function EditorLoader() {
           const { template_type, title, canvas_data, web_config } = letter;
           load({ template_type, title, canvas_data, web_config }, { id: letter.id, slug: letter.slug });
         })
-      : Promise.resolve().then(() => active && load(createReadyLetterFromTemplate(template)));
+      : Promise.resolve().then(() => active && load(createReadyLetterFromTemplate(template), undefined, template));
     task.then(
       () => done(),
       (cause: Error) => done(cause.message, cause instanceof AuthRequiredError),

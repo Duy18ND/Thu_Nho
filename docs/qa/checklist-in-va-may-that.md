@@ -18,7 +18,7 @@ Chạy trên bản build cục bộ (code giống `main` tại `18da2c1`). Đi�
 | Thiệp đặt 109 × 78 mm = 105 × 74 mm + 2 mm tràn lề mỗi bên | ✅ |
 | Mặt sau nằm đúng sau lưng mặt trước khi lật cạnh dài (lệch 0,00 mm trong file) | ✅ |
 | Mã QR ở mặt sau giải mã được, mở đúng trang mẫu; QR rộng khoảng 17 mm | ✅ |
-| QR bản in **thử** của mẫu con (ví dụ Tết đỏ) mở trang mẫu chung của dịp (`/xem-thu/holiday`), không mở đúng mẫu Tết | ⚠️ lỗi nhỏ, chỉ ở bản thử; bản in sau khi xuất bản mở đúng thiệp |
+| QR bản in **thử** của mẫu con (ví dụ Tết đỏ) mở trang mẫu chung của dịp (`/xem-thu/holiday`), không mở đúng mẫu Tết | ✅ đã sửa: QR bản thử mở đúng mẫu đang dùng (kiểm trên 4 mẫu) |
 
 **Giả lập điện thoại** (iPhone 13 và Pixel 7, mỗi máy một lượt):
 
@@ -29,7 +29,7 @@ Chạy trên bản build cục bộ (code giống `main` tại `18da2c1`). Đi�
 | Bật giảm chuyển động: không còn hoạt ảnh lặp; tắt: tuyết có chạy | ✅ cả 2 |
 | Sửa chữ: hộp nhập ở đầu màn hình, ô nhập được focus | ✅ cả 2 |
 | Bấm Xong: hộp đóng, focus về nút "Sửa chữ"; cả lần gõ là 1 bước Hoàn tác | ✅ cả 2 |
-| Nút Quay lại đóng hộp sửa chữ | ❌ **lỗi thật, đã sửa** (xem dưới) |
+| Nút Quay lại đóng hộp sửa chữ | ❌ **lỗi thật**, tái hiện được trên trang thật; đã sửa, chờ kiểm lại sau khi deploy (xem dưới) |
 | Phóng to / Vừa màn hình bấm được | ✅ cả 2 |
 | Trang web: focus ô nhập thì bảng mở toàn màn hình | chưa chạy xong (kịch bản test cần sửa, sau đó máy hết tài nguyên để build lại) |
 

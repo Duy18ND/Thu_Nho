@@ -54,12 +54,14 @@ interface EditorState {
   /** Mặc định bật: chọn màu/nền 1 lần tự đồng bộ cả Mặt trước, Mặt sau và Phong bì. */
   syncKitBackground: boolean;
   published: Published | null;
+  /** Id mẫu trong thư viện vừa dùng để tạo thư (null với thư mở lại để sửa). Chỉ dùng cho QR bản in thử. */
+  sampleId: string | null;
   /** Bản đã lưu gần nhất; khác `doc` nghĩa là còn thay đổi chưa lưu. */
   savedDoc: LetterPayload | null;
   tool: Tool;
   pen: PenSettings;
 
-  load: (doc: LetterPayload, published?: Published) => void;
+  load: (doc: LetterPayload, published?: Published, sampleId?: string) => void;
   setPublished: (published: Published) => void;
   markSaved: (doc: LetterPayload) => void;
   setTool: (tool: Tool) => void;
@@ -265,14 +267,16 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
   printHideBackground: false,
   syncKitBackground: true,
   published: null,
+  sampleId: null,
   savedDoc: null,
   tool: "select",
   pen: { color: "#2B2623", width: 4 },
 
-  load: (doc, published) =>
+  load: (doc, published, sampleId) =>
     set({
       doc,
       published: published ?? null,
+      sampleId: sampleId ?? null,
       savedDoc: doc,
       tool: "select",
       face: "front",

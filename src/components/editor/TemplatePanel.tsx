@@ -43,7 +43,7 @@ export function TemplatePanel() {
     // Còn bước hoàn tác nghĩa là người dùng đã sửa gì đó trên bản đang soạn.
     const edited = useEditorStore.getState().past.length > 0;
     if (edited && !window.confirm("Đổi mẫu sẽ bỏ những gì bạn vừa sửa. Tiếp tục?")) return;
-    useEditorStore.getState().load(createReadyLetterFromTemplate(id));
+    useEditorStore.getState().load(createReadyLetterFromTemplate(id), undefined, id);
   }
 
   return (

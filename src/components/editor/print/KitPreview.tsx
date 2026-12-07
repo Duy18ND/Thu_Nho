@@ -8,6 +8,7 @@ import type { SheetSide } from "@/lib/client/export-pdf";
 import { useEditorStore } from "@/lib/editor/store";
 import { PRINT_CONFIG } from "@/lib/print-config";
 import { draftQrUrl } from "@/lib/render/qr";
+import { samplePreviewId } from "@/lib/templates";
 import { Toggle } from "../ui";
 import { EnvelopeFront, FoldedEnvelope } from "./FoldedEnvelope";
 import { RenderedCanvas } from "./RenderedCanvas";
@@ -45,7 +46,8 @@ export function KitPreview() {
     () => window.location.origin,
     () => "",
   );
-  const qrUrl = draftQrUrl(origin, template);
+  const sampleId = useEditorStore((s) => s.sampleId);
+  const qrUrl = draftQrUrl(origin, samplePreviewId(sampleId, template));
   // Hai mặt giấy dùng chung một lần vẽ các lớp ảnh.
   const kit = useMemo(() => {
     let pending: Promise<(side: SheetSide) => HTMLCanvasElement> | undefined;
