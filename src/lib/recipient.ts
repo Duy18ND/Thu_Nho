@@ -1,4 +1,5 @@
 import { LIMITS } from "@/lib/validation";
+import type { TemplateType } from "@/types/letter";
 
 /**
  * Tên người nhận lấy từ ?to=Minh-Anh (FR-08). Dữ liệu này do bất kỳ ai gõ vào URL,
@@ -22,4 +23,19 @@ export function sanitizeRecipient(raw: string | string[] | undefined | null): st
 export function recipientLink(url: string, name: string): string {
   const clean = sanitizeRecipient(name);
   return clean ? `${url}?to=${encodeURIComponent(clean.replace(/ /g, "-"))}` : url;
+}
+
+/** Khách mời cưới đã trả lời bằng RSVP; gửi lại một thiệp cưới thì không hợp. */
+const NO_REPLY_TYPES: ReadonlySet<TemplateType> = new Set(["wedding"]);
+
+/**
+ * Link "Viết thư hồi âm" ở cuối trang người nhận: mở trình soạn cùng dịp và điền sẵn người gửi
+ * làm người nhận của thư mới (?hoi-am=). null nếu dịp không hợp để hồi âm.
+ */
+export function replyHref(type: TemplateType, senderName: string): string | null {
+  if (NO_REPLY_TYPES.has(type)) return null;
+  const query = new URLSearchParams({ template: type });
+  const name = sanitizeRecipient(senderName);
+  if (name) query.set("hoi-am", name);
+  return `/editor?${query}`;
 }

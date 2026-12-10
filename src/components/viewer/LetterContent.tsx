@@ -1,13 +1,13 @@
 "use client";
 
 import { ZoomIn } from "lucide-react";
-import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { LetterView } from "@/components/letter/LetterView";
 import { letterUrl, previewQrUrl } from "@/lib/render/qr";
 import { resolveWebStyle } from "@/lib/web-styles";
 import { FACE_IDS, type FaceId, type PublicLetter, type WebStyleConfig } from "@/types/letter";
 import { AcceptBlock, PollBlock, ReplyBlock, RsvpBlock } from "./blocks";
+import { ReplyLink } from "./ReplyLink";
 import { CardZoomModal } from "./lazy-parts";
 import { ScrollStory } from "./ScrollStory";
 
@@ -89,9 +89,11 @@ export function LetterContent({
 
       <footer className="border-t pt-4 text-center text-sm text-muted-foreground">
         Tạo bằng Thư Nhỏ.{" "}
-        <Link href="/" className="font-medium text-primary underline underline-offset-4">
-          Làm một lá thư miễn phí
-        </Link>
+        <ReplyLink
+          letter={letter}
+          preview={preview}
+          className="font-medium text-primary underline underline-offset-4"
+        />
       </footer>
 
       {/* Chỉ dựng (và tải mã) khi người xem mở phóng to. */}

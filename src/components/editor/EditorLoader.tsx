@@ -8,9 +8,16 @@ import { buttonVariants } from "@/components/ui/button";
 import { AuthRequiredError, getMyLetter } from "@/lib/client/api";
 import type { DraftScope } from "@/lib/editor/local-draft";
 import { useEditorStore } from "@/lib/editor/store";
+import { sanitizeRecipient } from "@/lib/recipient";
 import { loginPath } from "@/lib/safe-redirect";
 import { createReadyLetterFromTemplate, findTemplate } from "@/lib/templates";
 import { EditorShell } from "./EditorShell";
+
+/** Thư mới từ mẫu; có tên người nhận thì điền sẵn (phong bì "Gửi …" và lời chào). */
+function startFromTemplate(template: string, recipientName: string) {
+  const doc = createReadyLetterFromTemplate(template);
+  return recipientName ? { ...doc, web_config: { ...doc.web_config, recipientName } } : doc;
+}
 
 /**
  * ?template=<loại>: bắt đầu từ mẫu (dùng thử không cần đăng nhập).
@@ -23,7 +30,9 @@ export function EditorLoader() {
   const autoResume = query.get("tiep-tuc") === "1";
   // Id mẫu trong thư viện (FR-21); tên dịp cũ vẫn trỏ về mẫu mặc định của dịp.
   const template = findTemplate(query.get("template"))?.id ?? "confession";
-  const key = letterId ? `id:${letterId}` : `template:${template}`;
+  // ?hoi-am=<tên>: bấm "Viết thư hồi âm" ở trang người nhận, người gửi cũ thành người nhận mới.
+  const replyTo = letterId ? "" : sanitizeRecipient(query.get("hoi-am"));
+  const key = letterId ? `id:${letterId}` : `template:${template}|${replyTo}`;
   const [loaded, setLoaded] = useState<{ key: string; error?: string; needsLogin?: boolean }>();
 
   // Vừa xuất bản xong, URL đổi sang ?id= của chính tài liệu đang mở. Không được tải lại:
@@ -44,7 +53,9 @@ export function EditorLoader() {
           const { template_type, title, canvas_data, web_config } = letter;
           load({ template_type, title, canvas_data, web_config }, { id: letter.id, slug: letter.slug });
         })
-      : Promise.resolve().then(() => active && load(createReadyLetterFromTemplate(template), undefined, template));
+      : Promise.resolve().then(
+          () => active && load(startFromTemplate(template, replyTo), undefined, template),
+        );
     task.then(
       () => done(),
       (cause: Error) => done(cause.message, cause instanceof AuthRequiredError),
@@ -52,7 +63,7 @@ export function EditorLoader() {
     return () => {
       active = false;
     };
-  }, [key, letterId, template, justPublished]);
+  }, [key, letterId, template, replyTo, justPublished]);
 
   if (loaded?.key !== key && !justPublished) {
     return <CuteLoader label="Đang mở trình thiết kế..." />;

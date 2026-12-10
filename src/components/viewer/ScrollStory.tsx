@@ -1,7 +1,6 @@
 "use client";
 
 import { ArrowDown, Calendar, Heart, RotateCw, Sparkles } from "lucide-react";
-import Link from "next/link";
 import {
   useEffect,
   useRef,
@@ -24,6 +23,7 @@ import type {
   WebTextReveal,
 } from "@/types/letter";
 import { AcceptBlock, PollBlock, ReplyBlock, RsvpBlock } from "./blocks";
+import { ReplyLink } from "./ReplyLink";
 import {
   FilmFrame,
   FilmStrip,
@@ -1028,9 +1028,12 @@ export function ScrollStory({
           )}
           <p>
             Tạo bằng Thư Nhỏ ·{" "}
-            <Link href="/" className="font-medium underline underline-offset-4" style={{ color: accent }}>
-              Làm một lá thư miễn phí
-            </Link>
+            <ReplyLink
+              letter={letter}
+              preview={preview}
+              className="font-medium underline underline-offset-4"
+              style={{ color: accent }}
+            />
           </p>
         </footer>
       </main>
