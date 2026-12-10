@@ -22,10 +22,13 @@ export async function POST(request: Request) {
     await enforceAccountLimit("createLetter", user.id);
 
     const activeCount = await countOwnedLetters(user.id);
-    if (activeCount >= LIMITS.maxActiveLetters) {
+    const maxLetters = user.isAnonymous ? LIMITS.maxGuestActiveLetters : LIMITS.maxActiveLetters;
+    if (activeCount >= maxLetters) {
       throw new ApiError(
         409,
-        `Tài khoản chỉ lưu tối đa ${LIMITS.maxActiveLetters} thiệp cùng lúc. Hãy xóa bớt thiệp cũ hoặc sửa lại thiệp đang có trong “Thiệp của tôi”.`,
+        user.isAnonymous
+          ? `Phiên khách chỉ lưu tối đa ${LIMITS.maxGuestActiveLetters} thiệp cùng lúc. Hãy lưu tài khoản để tạo thêm (tối đa ${LIMITS.maxActiveLetters} thiệp) hoặc xóa bớt trong “Thiệp của tôi”.`
+          : `Tài khoản chỉ lưu tối đa ${LIMITS.maxActiveLetters} thiệp cùng lúc. Hãy xóa bớt thiệp cũ hoặc sửa lại thiệp đang có trong “Thiệp của tôi”.`,
       );
     }
 

@@ -237,3 +237,19 @@ export async function restoreUploads(rows: OrphanUpload[]): Promise<void> {
 export async function purgeRateEvents(before: string): Promise<void> {
   unwrap(await db().from("rate_events").delete().lt("created_at", before));
 }
+
+/**
+ * Xóa phiên khách ẩn danh tạo trước `before` mà không còn thư và không tải ảnh từ mốc đó
+ * (hàm SQL ở 0006). Chưa chạy migration 0006 thì bỏ qua, trả về 0.
+ */
+export async function purgeStaleGuests(before: string, limit: number): Promise<number> {
+  const { data, error } = await db().rpc("purge_stale_guests", {
+    p_before: before,
+    p_limit: limit,
+  });
+  if (error) {
+    if (error.code === "PGRST202" || error.code === "42883") return 0;
+    throw new Error(`Supabase: ${error.message}`);
+  }
+  return typeof data === "number" ? data : 0;
+}

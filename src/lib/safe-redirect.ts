@@ -23,3 +23,10 @@ export function safeNext(raw: string | null | undefined, fallback = AFTER_LOGIN)
 
 /** Đường dẫn trang đăng nhập kèm chỗ quay lại. */
 export const loginPath = (next: string) => `/dang-nhap?next=${encodeURIComponent(safeNext(next))}`;
+
+/** `?che-do=` mở sẵn tab Đăng ký để lưu phiên khách thành tài khoản (giữ nguyên thiệp). */
+export const SAVE_ACCOUNT_MODE = "luu-tai-khoan";
+
+/** Trang lưu phiên khách thành tài khoản, kèm chỗ quay lại. */
+export const saveAccountPath = (next: string) =>
+  `/dang-nhap?che-do=${SAVE_ACCOUNT_MODE}&next=${encodeURIComponent(safeNext(next))}`;

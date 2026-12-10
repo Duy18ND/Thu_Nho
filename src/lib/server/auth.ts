@@ -7,6 +7,7 @@ import { ApiError } from "./http";
 export interface SessionUser {
   id: string;
   email: string | null;
+  isAnonymous?: boolean;
 }
 
 async function authClient() {
@@ -34,7 +35,11 @@ export async function getUser(): Promise<SessionUser | null> {
   if (!hasSessionCookie(store.getAll().map((c) => c.name))) return null;
   const { data, error } = await (await authClient()).auth.getUser();
   if (error || !data.user) return null;
-  return { id: data.user.id, email: data.user.email ?? null };
+  return {
+    id: data.user.id,
+    email: data.user.email ?? null,
+    isAnonymous: Boolean(data.user.is_anonymous),
+  };
 }
 
 export async function requireUser(): Promise<SessionUser> {

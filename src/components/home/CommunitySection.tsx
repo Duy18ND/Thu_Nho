@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, MessageSquareHeart, Send, Star, Users } from "lucide-react";
+import { Eye, Mail, MessageSquareHeart, Send, Star, Users } from "lucide-react";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { inputClass } from "@/components/editor/ui";
 import { Button } from "@/components/ui/button";
@@ -112,17 +112,18 @@ export function CommunityProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/** Dải thống kê thật nổi bật ngay dưới Hero: Lượt truy cập · Tài khoản đã tạo · Đánh giá. */
+/** Dải thống kê thật nổi bật ngay dưới Hero: Lượt truy cập · Tài khoản · Thiệp đã tạo · Đánh giá. */
 export function CommunityStatsBar() {
-  const { loaded, visits, users, reviewCount, averageRating } = useContext(CommunityContext);
+  const { loaded, visits, users, letters, reviewCount, averageRating } =
+    useContext(CommunityContext);
 
   const ratingLabel =
     reviewCount > 0 ? `${averageRating.toFixed(1)} ★ (${fmtNum(reviewCount)})` : "Chưa có đánh giá";
 
   return (
-    <section aria-label="Thống kê Thư Nhỏ" className="mx-auto max-w-3xl px-4 pb-6">
-      <div className="grid grid-cols-3 divide-x rounded-2xl border bg-card/90 shadow-xs backdrop-blur-xs">
-        <div className="flex flex-col items-center gap-0.5 px-2 py-3.5 text-center sm:px-4">
+    <section aria-label="Thống kê Thư Nhỏ" className="mx-auto max-w-4xl px-4 pb-6">
+      <div className="grid grid-cols-2 overflow-hidden rounded-2xl border bg-card/90 shadow-xs backdrop-blur-xs sm:grid-cols-4">
+        <div className="flex flex-col items-center gap-0.5 border-r border-b px-2 py-3.5 text-center sm:border-b-0 sm:px-4">
           <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground sm:text-xs">
             <Eye className="size-3.5 text-primary" /> Truy cập
           </span>
@@ -130,12 +131,20 @@ export function CommunityStatsBar() {
             {loaded ? fmtNum(visits) : "—"}
           </strong>
         </div>
-        <div className="flex flex-col items-center gap-0.5 px-2 py-3.5 text-center sm:px-4">
+        <div className="flex flex-col items-center gap-0.5 border-b px-2 py-3.5 text-center sm:border-r sm:border-b-0 sm:px-4">
           <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground sm:text-xs">
             <Users className="size-3.5 text-primary" /> Tài khoản
           </span>
           <strong className="text-lg font-semibold tabular-nums sm:text-2xl">
             {loaded ? fmtNum(users) : "—"}
+          </strong>
+        </div>
+        <div className="flex flex-col items-center gap-0.5 border-r px-2 py-3.5 text-center sm:px-4">
+          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground sm:text-xs">
+            <Mail className="size-3.5 text-primary" /> Thiệp đã tạo
+          </span>
+          <strong className="text-lg font-semibold tabular-nums sm:text-2xl">
+            {loaded ? fmtNum(letters) : "—"}
           </strong>
         </div>
         <a

@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { AFTER_LOGIN, safeNext } from "@/lib/safe-redirect";
+import { AFTER_LOGIN, SAVE_ACCOUNT_MODE, safeNext } from "@/lib/safe-redirect";
 import { supabasePublicConfig } from "@/lib/supabase/config";
 
 /**
@@ -16,13 +16,18 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const next = safeNext(url.searchParams.get("next"));
   // Giữ chỗ quay lại (vd trình soạn đang dở) để đăng nhập cách khác vẫn về đúng nơi.
-  const backToLogin = (reason: "huy-google" | "lien-ket") => {
+  const backToLogin = (reason: "huy-google" | "lien-ket" | "google-da-ton-tai") => {
     const login = new URL("/dang-nhap", url.origin);
     login.searchParams.set("loi", reason);
+    // Khách liên kết Google trùng tài khoản đã có: mở sẵn tab lưu bằng tên đăng nhập/email.
+    if (reason === "google-da-ton-tai") login.searchParams.set("che-do", SAVE_ACCOUNT_MODE);
     if (next !== AFTER_LOGIN) login.searchParams.set("next", next);
     return NextResponse.redirect(login);
   };
-  if (url.searchParams.get("error") === "access_denied") return backToLogin("huy-google");
+  const oauthError = url.searchParams.get("error");
+  const oauthErrorCode = url.searchParams.get("error_code");
+  if (oauthError === "access_denied") return backToLogin("huy-google");
+  if (oauthErrorCode === "identity_already_exists") return backToLogin("google-da-ton-tai");
   const code = url.searchParams.get("code");
   const fail = () => backToLogin("lien-ket");
   if (!code) return fail();

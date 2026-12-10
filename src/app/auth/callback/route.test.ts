@@ -58,4 +58,12 @@ describe("/auth/callback", () => {
     expect(await call("?error=access_denied")).toBe("https://site.test/dang-nhap?loi=huy-google");
     expect(exchange).not.toHaveBeenCalled();
   });
+
+  it("liên kết Google trùng tài khoản (identity_already_exists): báo rõ và mở sẵn tab liên kết", async () => {
+    const next = encodeURIComponent("/thiep-cua-toi/123");
+    expect(await call(`?error_code=identity_already_exists&next=${next}`)).toBe(
+      `https://site.test/dang-nhap?loi=google-da-ton-tai&che-do=luu-tai-khoan&next=${next}`,
+    );
+    expect(exchange).not.toHaveBeenCalled();
+  });
 });

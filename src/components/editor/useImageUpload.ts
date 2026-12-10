@@ -4,6 +4,7 @@ import { useState } from "react";
 import { AuthRequiredError, uploadImage } from "@/lib/client/api";
 import { compressToWebp } from "@/lib/client/compress-image";
 import { useEditorStore } from "@/lib/editor/store";
+import { ensureSession } from "@/lib/supabase/browser";
 import { collectUserImageUrls, collectWebImageUrls, LIMITS } from "@/lib/validation";
 
 export interface UploadedImage {
@@ -34,6 +35,7 @@ export function useImageUpload(fixed?: "card" | "web") {
     setBusy(true);
     setError(undefined);
     try {
+      await ensureSession();
       const { blob, width, height } = await compressToWebp(file);
       onDone({ url: await uploadImage(blob), width, height });
     } catch (cause) {
@@ -79,6 +81,7 @@ export function useImageUpload(fixed?: "card" | "web") {
     const uploaded: UploadedImage[] = [];
     let firstError: string | undefined;
     try {
+      await ensureSession();
       for (let i = 0; i < picked.length; i++) {
         try {
           const { blob, width, height } = await compressToWebp(picked[i]);

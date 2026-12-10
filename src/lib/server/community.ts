@@ -39,9 +39,15 @@ function isMissingTable(error: { code?: string; message?: string } | null): bool
   );
 }
 
-/** Đếm số tài khoản đã đăng ký trong Supabase Auth (không lộ email/dữ liệu cá nhân). */
+/**
+ * Đếm tài khoản thật trong Supabase Auth, không tính phiên khách ẩn danh và không đọc dữ liệu
+ * cá nhân (hàm SQL `count_registered_users` ở 0006). Chưa chạy 0006 thì lấy tổng của Auth
+ * (gồm cả khách) bằng một request nhỏ, như trước.
+ */
 async function countAuthUsers(client: SupabaseClient): Promise<number> {
   try {
+    const { data, error } = await client.rpc("count_registered_users");
+    if (!error && data !== null && Number.isFinite(Number(data))) return Number(data);
     const res = await client.auth.admin.listUsers({ page: 1, perPage: 1 });
     if (res.error) return 0;
     const total = (res.data as { total?: number; users?: unknown[] } | null)?.total;

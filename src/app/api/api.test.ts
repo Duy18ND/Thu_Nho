@@ -46,8 +46,13 @@ import { POST as respond } from "./letters/[slug]/responses/route";
 import { POST as view } from "./letters/[slug]/view/route";
 import { POST as upload } from "./upload/route";
 
-const OWNER = { id: "aaaaaaaa-0000-0000-0000-000000000001", email: "chu@test.vn" };
-const STRANGER = { id: "bbbbbbbb-0000-0000-0000-000000000002", email: "la@test.vn" };
+const OWNER: auth.SessionUser = { id: "aaaaaaaa-0000-0000-0000-000000000001", email: "chu@test.vn" };
+const GUEST: auth.SessionUser = {
+  id: "cccccccc-0000-0000-0000-000000000003",
+  email: null,
+  isAnonymous: true,
+};
+const STRANGER: auth.SessionUser = { id: "bbbbbbbb-0000-0000-0000-000000000002", email: "la@test.vn" };
 const LETTER_ID = "11111111-1111-1111-1111-111111111111";
 const row = () => ({
   ...samplePayload(),
@@ -214,6 +219,17 @@ describe("POST /api/letters", () => {
 
     vi.mocked(repo.countOwnedLetters).mockResolvedValueOnce(4);
     expect((await createLetter(send("POST", samplePayload()))).status).toBe(201);
+  });
+
+  it("phiên khách ẩn danh chỉ lưu tối đa 3 thiệp và nhắc lưu tài khoản khi chạm hạn mức", async () => {
+    signIn(GUEST);
+    vi.mocked(repo.countOwnedLetters).mockResolvedValueOnce(2);
+    expect((await createLetter(send("POST", samplePayload()))).status).toBe(201);
+
+    vi.mocked(repo.countOwnedLetters).mockResolvedValueOnce(3);
+    const blocked = await createLetter(send("POST", samplePayload()));
+    expect(blocked.status).toBe(409);
+    expect((await blocked.json()).error).toContain("lưu tài khoản");
   });
 
   it("gắn cả ảnh thiệp và ảnh trang web (bỏ trùng)", async () => {

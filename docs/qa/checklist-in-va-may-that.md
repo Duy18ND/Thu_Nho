@@ -246,3 +246,9 @@ Lưu file này (đã đánh dấu), rồi nhắn Claude **"đọc checklist"**. 
 - sửa các lỗi bạn ghi;
 - cập nhật trạng thái các task `T-23A`, `T-49`, `T-56`, `T-61`, `T-73`, `T-23B` và các task "Chờ QA máy thật" trong backlog;
 - chuẩn bị bước ra mắt (`T-25`).
+
+## Phiên khách (T-89) — trên bản thật
+- [ ] Cửa sổ ẩn danh: soạn thiệp, tải 1 ảnh, xuất bản mà không đăng nhập.
+- [ ] Trang chủ hiện `Lưu tài khoản`; lưu bằng tên đăng nhập, thiệp vẫn còn trong `Thiệp của tôi`.
+- [ ] Làm lại, lưu bằng `Liên kết với Google`.
+

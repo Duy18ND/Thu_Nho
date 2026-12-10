@@ -48,7 +48,11 @@ describe("authErrorMessage", () => {
   });
 
   it("provider bị tắt thì báo máy chủ, không đổ lỗi mật khẩu", () => {
-    for (const raw of ["Email logins are disabled", "Email signups are disabled"]) {
+    for (const raw of [
+      "Email logins are disabled",
+      "Email signups are disabled",
+      "Manual linking is disabled",
+    ]) {
       expect(authErrorMessage(raw, "login", "username")).toContain("tạm tắt");
       expect(authErrorMessage(raw, "signup", "username")).toContain("tạm tắt");
     }
