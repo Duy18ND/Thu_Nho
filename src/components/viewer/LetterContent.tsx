@@ -10,6 +10,7 @@ import { AcceptBlock, PollBlock, ReplyBlock, RsvpBlock } from "./blocks";
 import { ReplyLink } from "./ReplyLink";
 import { CardZoomModal } from "./lazy-parts";
 import { ScrollStory } from "./ScrollStory";
+import { useViewerStrings } from "./ViewerLocale";
 
 const noSubscribe = () => () => {};
 
@@ -37,6 +38,7 @@ export function LetterContent({
     () => "",
   );
   const [zoomFace, setZoomFace] = useState<FaceId | null>(null);
+  const text = useViewerStrings();
   const qrUrl = preview ? previewQrUrl(origin) : letterUrl(origin, letter.slug);
 
   if (letter.web_config.sections && letter.web_config.sections.length > 0) {
@@ -58,7 +60,7 @@ export function LetterContent({
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 py-6">
-      {name && <h1 className="text-center font-playfair text-2xl text-primary">Gửi {name}</h1>}
+      {name && <h1 className="text-center font-playfair text-2xl text-primary">{text.to(name)}</h1>}
       {FACE_IDS.map((id) => {
         const face = letter.canvas_data.faces[id];
         const texts = face.elements.flatMap((el) => (el.type === "text" ? [el.text] : []));
@@ -67,7 +69,7 @@ export function LetterContent({
             key={id}
             type="button"
             onClick={() => setZoomFace(id)}
-            aria-label={`Phóng to ${id === "front" ? letter.title || "mặt trước thiệp" : "mặt sau thiệp"}. ${texts.join(". ")}`}
+            aria-label={`${text.zoomFaceAria(id === "front" ? letter.title || text.cardFront : text.cardBack)}. ${texts.join(". ")}`}
             className="group relative overflow-hidden rounded-lg border text-left shadow-sm focus-visible:ring-2 focus-visible:ring-ring"
           >
             <LetterView face={face} qrUrl={qrUrl} />
@@ -75,12 +77,12 @@ export function LetterContent({
               aria-hidden
               className="absolute right-2 bottom-2 inline-flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-medium text-white opacity-90 transition group-hover:bg-black/75"
             >
-              <ZoomIn className="size-3.5" /> Chạm để phóng to
+              <ZoomIn className="size-3.5" /> {text.tapToZoom}
             </span>
           </button>
         );
       })}
-      {senderName && <p className="text-right font-dancing text-2xl">Từ {senderName}</p>}
+      {senderName && <p className="text-right font-dancing text-2xl">{text.from(senderName)}</p>}
 
       {blocks.acceptButton?.enabled && <AcceptBlock {...shared} block={blocks.acceptButton} />}
       {blocks.rsvp?.enabled && <RsvpBlock {...shared} block={blocks.rsvp} />}
@@ -88,7 +90,7 @@ export function LetterContent({
       {blocks.reply?.enabled && <ReplyBlock {...shared} block={blocks.reply} />}
 
       <footer className="border-t pt-4 text-center text-sm text-muted-foreground">
-        Tạo bằng Thư Nhỏ.{" "}
+        {text.madeWith}.{" "}
         <ReplyLink
           letter={letter}
           preview={preview}

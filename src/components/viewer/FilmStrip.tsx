@@ -1,4 +1,7 @@
+"use client";
+
 import type { ReactNode } from "react";
+import { useViewerStrings } from "./ViewerLocale";
 
 /** Hàng lỗ răng cưa của cuộn phim, vẽ bằng CSS. */
 const SPROCKETS = {
@@ -10,13 +13,14 @@ const SPROCKETS = {
  * Khi bật giảm chuyển động thì thành lưới ảnh tĩnh (AC-20.2), chỉ bằng CSS.
  */
 export function FilmStrip({ label, children }: { label: string; children: ReactNode }) {
+  const text = useViewerStrings();
   return (
     <div className="rounded-xl bg-[#1E1B1A] py-2 motion-reduce:bg-transparent motion-reduce:py-0">
       <div aria-hidden className="mx-3 h-2 motion-reduce:hidden" style={SPROCKETS} />
       <ul
         // Vùng cuộn ngang phải focus được để dùng phím mũi tên.
         tabIndex={0}
-        aria-label={`${label} (vuốt ngang hoặc dùng phím mũi tên)`}
+        aria-label={text.filmStripAria(label)}
         className="flex snap-x snap-mandatory gap-3 overflow-x-auto overflow-y-hidden overscroll-x-contain px-3 py-3 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:grid motion-reduce:snap-none motion-reduce:gap-5 motion-reduce:overflow-visible motion-reduce:p-0 sm:motion-reduce:grid-cols-2"
       >
         {children}

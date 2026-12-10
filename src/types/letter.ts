@@ -265,6 +265,14 @@ export type WebTextReveal = (typeof WEB_TEXT_REVEALS)[number];
 export const WEB_PHOTO_EFFECTS = ["polaroid", "flip", "drop", "filmstrip"] as const;
 export type WebPhotoEffect = (typeof WEB_PHOTO_EFFECTS)[number];
 
+/**
+ * Ngôn ngữ giao diện trang người nhận (nút bấm, lời nhắc). Nội dung thư do người gửi tự viết, không dịch.
+ * "auto" (mặc định khi không có): theo thứ tiếng của thư, không nhận ra thì theo máy người nhận.
+ */
+export const LETTER_LOCALES = ["auto", "vi", "en", "zh", "ja", "ko"] as const;
+export type LetterLocale = (typeof LETTER_LOCALES)[number];
+export type ViewerLocale = Exclude<LetterLocale, "auto">;
+
 export const WEB_PARTICLE_EFFECTS = [
   "none",
   "hearts",
@@ -338,6 +346,8 @@ export interface WebConfig {
   };
   sections?: WebSection[];
   style?: WebStyleConfig;
+  /** Không có = "auto". */
+  locale?: LetterLocale;
 }
 
 export interface LetterPayload {

@@ -11,6 +11,7 @@ import {
   IMAGE_FILTERS,
   IMAGE_FITS,
   IMAGE_FRAMES,
+  LETTER_LOCALES,
   PAPER_STYLES,
   PHOTOBOOTH_ANIMATIONS,
   PHOTOBOOTH_LAYOUTS,
@@ -445,6 +446,7 @@ export const webConfigSchema = z
     }),
     sections: z.array(webSectionSchema).max(LIMITS.maxWebSections).optional(),
     style: webStyleSchema.optional(),
+    locale: z.enum(LETTER_LOCALES).optional(),
   })
   .superRefine((web, ctx) => {
     if (!web.sections) return;

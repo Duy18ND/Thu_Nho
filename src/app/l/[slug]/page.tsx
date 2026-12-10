@@ -2,9 +2,12 @@ import { CuteLoader } from "@/components/cute/CuteLoader";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CuteEnvelope } from "@/components/cute/CuteEnvelope";
+import { headers } from "next/headers";
 import { connection } from "next/server";
 import { cache, Suspense } from "react";
 import { LetterExperience } from "@/components/viewer/LetterExperience";
+import { letterLocale, OG_LOCALES, pickBrowserLocale } from "@/lib/i18n/viewer-locale";
+import { VIEWER_STRINGS } from "@/lib/i18n/viewer-strings";
 import { sanitizeRecipient } from "@/lib/recipient";
 import { ApiError } from "@/lib/server/http";
 import { getActiveLetter, toPublicLetter } from "@/lib/server/letters";
@@ -17,17 +20,19 @@ export async function generateMetadata({
   searchParams,
 }: PageProps<"/l/[slug]">): Promise<Metadata> {
   await connection();
-  const [{ slug }, query] = await Promise.all([params, searchParams]);
+  const [{ slug }, query, requestHeaders] = await Promise.all([params, searchParams, headers()]);
+  const acceptLanguage = requestHeaders.get("accept-language");
   const recipient = sanitizeRecipient(query.to);
+  const row = await loadLetter(slug).catch(() => null);
+  // Ứng dụng chat lấy ảnh xem trước thường không gửi Accept-Language: khi đó theo chữ trong thư.
+  const locale = row
+    ? letterLocale(row, acceptLanguage).locale
+    : (pickBrowserLocale(acceptLanguage) ?? "vi");
+  const text = VIEWER_STRINGS[locale];
   // Chỉ lộ tên người gửi, không lộ nội dung để giữ bất ngờ khi mở thư.
-  const sender = await loadLetter(slug).then(
-    (row) => row.web_config.senderName.trim(),
-    () => "",
-  );
-  const title = recipient ? `${recipient} ơi, bạn có một lá thư` : "Bạn có một lá thư";
-  const description = sender
-    ? `${sender} gửi cho bạn. Chạm để mở thư.`
-    : "Chạm để bóc dấu sáp và mở thư.";
+  const sender = row?.web_config.senderName.trim() ?? "";
+  const title = text.metaTitle(recipient);
+  const description = text.metaDescription(sender);
   return {
     title,
     description,
@@ -35,7 +40,7 @@ export async function generateMetadata({
     openGraph: {
       title,
       description,
-      locale: "vi_VN",
+      locale: OG_LOCALES[locale],
       type: "website",
       images: [{ url: "/opengraph-image.png", width: 1200, height: 630 }],
     },
@@ -55,24 +60,35 @@ export default function LetterPage(props: PageProps<"/l/[slug]">) {
 async function Letter({ params, searchParams }: PageProps<"/l/[slug]">) {
   // Hạn của thư phải kiểm tra theo giờ lúc có người mở, không phải lúc build.
   await connection();
-  const [{ slug }, query] = await Promise.all([params, searchParams]);
+  const [{ slug }, query, requestHeaders] = await Promise.all([params, searchParams, headers()]);
+  const acceptLanguage = requestHeaders.get("accept-language");
 
   let row;
   try {
     row = await loadLetter(slug);
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
+    const locale = pickBrowserLocale(acceptLanguage) ?? "vi";
+    const text = VIEWER_STRINGS[locale];
+    const message =
+      error.status === 404 ? text.letterNotFound : error.status === 410 ? text.letterExpired : error.message;
     return (
-      <main className="mx-auto flex max-w-md flex-col items-center px-4 py-16 text-center">
+      <main lang={locale} className="mx-auto flex max-w-md flex-col items-center px-4 py-16 text-center">
         <CuteEnvelope className="anim-float mb-4" />
-        <h1 className="text-xl font-semibold">{error.message}</h1>
+        <h1 className="text-xl font-semibold">{message}</h1>
         <Link href="/" className="mt-4 inline-block text-primary underline">
-          Làm một lá thư mới
+          {text.newLetter}
         </Link>
       </main>
     );
   }
 
   // toPublicLetter loại owner_id trước khi dữ liệu sang trình duyệt.
-  return <LetterExperience letter={toPublicLetter(row)} recipient={sanitizeRecipient(query.to)} />;
+  return (
+    <LetterExperience
+      letter={toPublicLetter(row)}
+      recipient={sanitizeRecipient(query.to)}
+      acceptLanguage={acceptLanguage}
+    />
+  );
 }
