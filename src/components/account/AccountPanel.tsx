@@ -1,17 +1,21 @@
 "use client";
 
+import { ShieldCheck } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { inputClass } from "@/components/editor/ui";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { deleteAccount } from "@/lib/client/api";
 import { formatAccountLabel } from "@/lib/auth-account";
 import { DELETE_ACCOUNT_CONFIRM } from "@/lib/my-letters";
-import { authBrowser } from "@/lib/supabase/browser";
+import { loginPath, saveAccountPath } from "@/lib/safe-redirect";
+import { authBrowser, isAnonymousUser } from "@/lib/supabase/browser";
 import { SignOutButton } from "./SignOutButton";
 
 /** Tài khoản đang đăng nhập, đăng xuất và xóa tài khoản (hỏi xác nhận bằng cách gõ chữ). */
 export function AccountPanel() {
   const [account, setAccount] = useState<string>();
+  const [isAnonymous, setIsAnonymous] = useState(false);
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
@@ -21,7 +25,11 @@ export function AccountPanel() {
     let active = true;
     authBrowser()
       .auth.getUser()
-      .then(({ data }) => active && setAccount(formatAccountLabel(data.user?.email)))
+      .then(({ data }) => {
+        if (!active) return;
+        setIsAnonymous(isAnonymousUser(data.user));
+        setAccount(formatAccountLabel(data.user?.email));
+      })
       .catch(() => {});
     return () => {
       active = false;
@@ -47,12 +55,39 @@ export function AccountPanel() {
         <h2 id="tai-khoan" className="font-semibold">
           Tài khoản
         </h2>
-        <SignOutButton />
+        {!isAnonymous && <SignOutButton />}
       </div>
-      {account && <p className="text-sm text-muted-foreground">Đang đăng nhập: {account}</p>}
+      {isAnonymous ? (
+        <div className="space-y-2.5 rounded-lg border border-primary/30 bg-accent p-3 text-sm">
+          <p className="inline-flex items-center gap-1.5 font-medium text-foreground">
+            <ShieldCheck aria-hidden className="size-4 shrink-0 text-primary" />
+            Đang dùng phiên khách (lưu tạm trên trình duyệt này)
+          </p>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            Nếu bạn đổi máy hoặc xóa dữ liệu trình duyệt, bạn sẽ không mở lại được danh sách thiệp
+            này để sửa hay xem phản hồi. Hãy lưu vào tài khoản Google hoặc mật khẩu để giữ vĩnh viễn.
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href={saveAccountPath("/thiep-cua-toi")}
+              className={buttonVariants({ size: "sm" })}
+            >
+              Lưu tài khoản ngay
+            </Link>
+            <Link
+              href={loginPath("/thiep-cua-toi")}
+              className={buttonVariants({ variant: "outline", size: "sm" })}
+            >
+              Đăng nhập tài khoản có sẵn
+            </Link>
+          </div>
+        </div>
+      ) : (
+        account && <p className="text-sm text-muted-foreground">Đang đăng nhập: {account}</p>
+      )}
       {!open ? (
         <Button type="button" variant="ghost" size="sm" className="text-destructive" onClick={() => setOpen(true)}>
-          Xóa tài khoản
+          {isAnonymous ? "Xóa phiên khách & toàn bộ thiệp" : "Xóa tài khoản"}
         </Button>
       ) : (
         <div className="space-y-2 rounded-md border border-destructive/40 p-3 text-sm">

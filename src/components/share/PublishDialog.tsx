@@ -1,7 +1,7 @@
 "use client";
 
 import { Dialog } from "@base-ui/react/dialog";
-import { LoaderCircle, X } from "lucide-react";
+import { LoaderCircle, ShieldCheck, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -16,8 +16,8 @@ import { allowLeave, keepLeaveWarning } from "@/lib/editor/leave-guard";
 import { useEditorStore } from "@/lib/editor/store";
 import { isInAppBrowser } from "@/lib/in-app-browser";
 import { findPlaceholders, type PlaceholderHit } from "@/lib/placeholders";
-import { loginPath } from "@/lib/safe-redirect";
-import { authBrowser, callbackUrl } from "@/lib/supabase/browser";
+import { loginPath, saveAccountPath } from "@/lib/safe-redirect";
+import { authBrowser, callbackUrl, ensureSession, isAnonymousUser } from "@/lib/supabase/browser";
 import { letterPayloadSchema } from "@/lib/validation";
 import { QuickReviewCard } from "./QuickReviewCard";
 import { SharePanel } from "./SharePanel";
@@ -66,6 +66,9 @@ export function PublishDialog({ draftScope }: { draftScope?: DraftScope }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
+  const [linkBusy, setLinkBusy] = useState(false);
+  const [linkError, setLinkError] = useState<string>();
+  const [isAnonymous, setIsAnonymous] = useState(false);
   const [error, setError] = useState<string>();
   const [needsLogin, setNeedsLogin] = useState(false);
   const [placeholders, setPlaceholders] = useState<PlaceholderHit[]>([]);
@@ -79,12 +82,24 @@ export function PublishDialog({ draftScope }: { draftScope?: DraftScope }) {
     return Boolean(draftScope && saveLocalDraft(draftScope, useEditorStore.getState().doc) !== null);
   }
 
+  useEffect(() => {
+    try {
+      const { data } = authBrowser().auth.onAuthStateChange((_event, session) => {
+        setIsAnonymous(isAnonymousUser(session?.user));
+      });
+      return () => data.subscription.unsubscribe();
+    } catch {
+      return undefined;
+    }
+  }, []);
+
   // Bấm Back từ trang Google có thể khôi phục nguyên trang này: đưa nút và cảnh báo về như cũ.
   useEffect(() => {
     const restored = (event: PageTransitionEvent) => {
       if (!event.persisted) return;
       keepLeaveWarning();
       setGoogleBusy(false);
+      setLinkBusy(false);
     };
     window.addEventListener("pageshow", restored);
     return () => window.removeEventListener("pageshow", restored);
@@ -96,6 +111,7 @@ export function PublishDialog({ draftScope }: { draftScope?: DraftScope }) {
     setOpen(true);
     setBusy(true);
     setError(undefined);
+    setLinkError(undefined);
     setNeedsLogin(false);
     setPlaceholders([]);
     try {
@@ -107,6 +123,10 @@ export function PublishDialog({ draftScope }: { draftScope?: DraftScope }) {
         setPlaceholders(left);
         return;
       }
+      // Tự tạo phiên khách ẩn danh nếu chưa đăng nhập để xuất bản liền mạch 1 chạm.
+      const session = await ensureSession();
+      if (session.ok) setIsAnonymous(session.isAnonymous);
+
       const target = useEditorStore.getState().published;
       if (target) await updateLetter(target.id, payload);
       else {
@@ -157,6 +177,38 @@ export function PublishDialog({ draftScope }: { draftScope?: DraftScope }) {
       keepLeaveWarning();
       setError("Chưa chuyển được sang Google, bạn hãy thử đăng nhập bằng email/tên đăng nhập.");
       setGoogleBusy(false);
+    }
+  }
+
+  /** Nâng cấp phiên khách vừa xuất bản lên tài khoản Google mà giữ nguyên toàn bộ thiệp đã tạo. */
+  async function linkGoogleAccount(nextAfterLink: string) {
+    if (linkBusy) return;
+    // Rời trang sang Google: chỉ bỏ cảnh báo "Rời trang?" khi bản nháp chắc chắn đã lưu.
+    if (flushDraft()) allowLeave();
+    setLinkBusy(true);
+    setLinkError(undefined);
+    try {
+      const { error: oauthError } = await authBrowser().auth.linkIdentity({
+        provider: "google",
+        options: {
+          redirectTo: callbackUrl(nextAfterLink),
+          queryParams: { prompt: "select_account" },
+        },
+      });
+      if (oauthError) {
+        const text = oauthError.message.toLowerCase();
+        setLinkError(
+          text.includes("already")
+            ? "Tài khoản Google này đã có trên Thư Nhỏ. Hãy dùng nút tạo tên đăng nhập & mật khẩu bên dưới để giữ thiệp này."
+            : "Chưa liên kết được với Google, bạn hãy thử tạo tên đăng nhập & mật khẩu bên dưới.",
+        );
+        keepLeaveWarning();
+        setLinkBusy(false);
+      }
+    } catch {
+      keepLeaveWarning();
+      setLinkError("Chưa liên kết được với Google, bạn hãy thử tạo tên đăng nhập & mật khẩu bên dưới.");
+      setLinkBusy(false);
     }
   }
 
@@ -265,6 +317,15 @@ export function PublishDialog({ draftScope }: { draftScope?: DraftScope }) {
                 {error}
               </p>
               <div className="flex flex-wrap gap-2">
+                {error.includes("lưu tài khoản") && (
+                  <Link
+                    href={saveAccountPath(returnPath)}
+                    onClick={flushDraft}
+                    className={buttonVariants({ variant: "default" })}
+                  >
+                    Lưu tài khoản ngay
+                  </Link>
+                )}
                 {error.includes("Thiệp của tôi") && (
                   <a
                     href="/thiep-cua-toi"
@@ -275,7 +336,7 @@ export function PublishDialog({ draftScope }: { draftScope?: DraftScope }) {
                     Mở Thiệp của tôi để xóa / sửa
                   </a>
                 )}
-                <Button type="button" onClick={() => void publish()}>
+                <Button type="button" variant={error.includes("lưu tài khoản") ? "outline" : "default"} onClick={() => void publish()}>
                   Thử lại
                 </Button>
               </div>
@@ -291,19 +352,80 @@ export function PublishDialog({ draftScope }: { draftScope?: DraftScope }) {
                 recipientName={doc.web_config.recipientName}
                 defaultHideBackground={hideBackground}
               />
-              <div className="space-y-2 rounded-lg border bg-accent p-3 text-sm">
-                <p>
-                  Thiệp đã được lưu vào tài khoản của bạn. Xem lượt mở, phản hồi và sửa thiệp
-                  bất cứ lúc nào trong Thiệp của tôi. Mã QR trên thiệp giấy ngừng hoạt động sau
-                  60 ngày.
-                </p>
-                <Link
-                  href={`/thiep-cua-toi/${published.id}`}
-                  className={buttonVariants({ variant: "outline", size: "sm" })}
-                >
-                  Mở trang chi tiết thiệp
-                </Link>
-              </div>
+              {isAnonymous ? (
+                <div className="space-y-3 rounded-lg border border-primary/30 bg-accent p-3.5 text-sm">
+                  <div className="space-y-1">
+                    <p className="inline-flex items-center gap-1.5 font-medium text-foreground">
+                      <ShieldCheck aria-hidden className="size-4 shrink-0 text-primary" />
+                      Lưu thiệp vào tài khoản để không bị mất
+                    </p>
+                    <p className="text-xs leading-relaxed text-muted-foreground">
+                      Thiệp đã sẵn sàng gửi ngay! Hiện thiệp đang lưu tạm trên trình duyệt này —
+                      liên kết tài khoản để sửa lại khi đổi máy và xem phản hồi của người nhận. Mã
+                      QR trên thiệp giấy hoạt động trong 60 ngày.
+                    </p>
+                  </div>
+                  {linkError && (
+                    <p role="alert" className="text-xs text-destructive">
+                      {linkError}
+                    </p>
+                  )}
+                  <div className="flex flex-col gap-2">
+                    {!inApp && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-9 w-full gap-2 bg-card text-foreground hover:bg-background"
+                        disabled={linkBusy}
+                        onClick={() => void linkGoogleAccount(`/thiep-cua-toi/${published.id}`)}
+                      >
+                        {linkBusy ? (
+                          <LoaderCircle
+                            aria-hidden
+                            className="size-4 animate-spin motion-reduce:animate-none"
+                          />
+                        ) : (
+                          <GoogleMark />
+                        )}
+                        {linkBusy ? "Đang chuyển tới Google..." : "Liên kết với Google"}
+                      </Button>
+                    )}
+                    <div className="flex flex-wrap gap-2">
+                      <Link
+                        href={saveAccountPath(`/thiep-cua-toi/${published.id}`)}
+                        className={buttonVariants({
+                          variant: inApp ? "default" : "secondary",
+                          size: "sm",
+                          className: "flex-1",
+                        })}
+                      >
+                        Tạo tên đăng nhập / mật khẩu
+                      </Link>
+                      <Link
+                        href={`/thiep-cua-toi/${published.id}`}
+                        className={buttonVariants({ variant: "outline", size: "sm" })}
+                      >
+                        Xem chi tiết thiệp
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-2 rounded-lg border bg-accent p-3 text-sm">
+                  <p>
+                    Thiệp đã được lưu vào tài khoản của bạn. Xem lượt mở, phản hồi và sửa thiệp
+                    bất cứ lúc nào trong Thiệp của tôi. Mã QR trên thiệp giấy ngừng hoạt động sau
+                    60 ngày.
+                  </p>
+                  <Link
+                    href={`/thiep-cua-toi/${published.id}`}
+                    className={buttonVariants({ variant: "outline", size: "sm" })}
+                  >
+                    Mở trang chi tiết thiệp
+                  </Link>
+                </div>
+              )}
               <QuickReviewCard defaultName={doc.web_config.senderName} />
             </div>
           )}

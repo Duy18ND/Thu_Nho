@@ -5,24 +5,28 @@ import { useEffect, useState } from "react";
 import { BrandMark, BRAND_NAME } from "@/components/BrandMark";
 import { SignOutButton } from "@/components/account/SignOutButton";
 import { buttonVariants } from "@/components/ui/button";
-import { authBrowser } from "@/lib/supabase/browser";
+import { saveAccountPath } from "@/lib/safe-redirect";
+import { authBrowser, isAnonymousUser } from "@/lib/supabase/browser";
+
+type NavAuthState = "loading" | "signed_out" | "guest" | "signed_in";
 
 /**
  * Nút tài khoản ở trang chủ. Chỉ để chọn nút cần hiện nên đọc phiên tại trình duyệt;
  * quyền thật do server kiểm tra.
  */
 export function HomeNav() {
-  const [signedIn, setSignedIn] = useState<boolean>();
+  const [authState, setAuthState] = useState<NavAuthState>("loading");
 
   useEffect(() => {
     try {
-      const { data } = authBrowser().auth.onAuthStateChange((_event, session) =>
-        setSignedIn(Boolean(session)),
-      );
+      const { data } = authBrowser().auth.onAuthStateChange((_event, session) => {
+        if (!session) setAuthState("signed_out");
+        else setAuthState(isAnonymousUser(session.user) ? "guest" : "signed_in");
+      });
       return () => data.subscription.unsubscribe();
     } catch {
       // Chưa cấu hình Supabase: coi như chưa đăng nhập.
-      queueMicrotask(() => setSignedIn(false));
+      queueMicrotask(() => setAuthState("signed_out"));
     }
   }, []);
 
@@ -40,7 +44,7 @@ export function HomeNav() {
       </Link>
       {/* Chưa biết trạng thái thì chưa hiện nút, thanh vẫn giữ nguyên chiều cao. */}
       <div className="flex items-center gap-1 sm:gap-2">
-        {signedIn === true && (
+        {authState === "signed_in" && (
           <>
             <Link href="/thiep-cua-toi" className={button("default")}>
               Thiệp của tôi
@@ -51,7 +55,17 @@ export function HomeNav() {
             </span>
           </>
         )}
-        {signedIn === false && (
+        {authState === "guest" && (
+          <>
+            <Link href="/thiep-cua-toi" className={button("ghost")}>
+              Thiệp của tôi
+            </Link>
+            <Link href={saveAccountPath("/thiep-cua-toi")} className={button("default")}>
+              Lưu tài khoản
+            </Link>
+          </>
+        )}
+        {authState === "signed_out" && (
           <>
             <Link href="/dang-nhap" className={button("ghost")}>
               Đăng nhập

@@ -107,9 +107,11 @@ Tổng hợp từ sheet `Backlog` trong `docs/Base_Task_Backlog_Phygital_Letter.
 ```bash
 npm install
 cp .env.example .env.local   # Trên Windows PowerShell: Copy-Item .env.example .env.local
-# Chạy lần lượt supabase/migrations/0001_init.sql -> 0005_review_moderation.sql trên Supabase
+# Chạy lần lượt supabase/migrations/0001_init.sql -> 0006_guest_sessions.sql trên Supabase
 npm run dev
 ```
+
+**Phiên khách (không cần đăng nhập trước):** Supabase → Authentication → Sign In / Providers, bật *Allow anonymous sign-ins* và *Allow manual linking*. Chưa bật thì web quay về luồng cũ: đăng nhập khi tải ảnh/xuất bản.
 
 **Biến môi trường (`.env.example`):**
 - `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`: Kết nối Supabase phía server (bỏ qua RLS để API kiểm tra quyền).

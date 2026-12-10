@@ -1,17 +1,27 @@
 import "server-only";
 import { deleteObjects } from "./r2";
-import { deleteExpiredLetters, purgeRateEvents, restoreUploads, takeOrphanUploads } from "./repo";
+import {
+  deleteExpiredLetters,
+  purgeRateEvents,
+  purgeStaleGuests,
+  restoreUploads,
+  takeOrphanUploads,
+} from "./repo";
 
 /** Ảnh chưa gắn thư được giữ lại chừng này giờ, đủ cho người đang soạn dở. */
 export const ORPHAN_GRACE_HOURS = 24;
 export const ORPHAN_BATCH = 500;
 const MAX_BATCHES = 10;
 const RATE_EVENT_KEEP_HOURS = 48; // dài hơn cửa sổ giới hạn lớn nhất (24 giờ)
+/** Phiên khách không còn thư, không tải ảnh trong chừng này ngày thì bị xóa (Supabase gợi ý 30). */
+export const GUEST_KEEP_DAYS = 30;
+const GUEST_BATCH = 1000;
 
 /**
  * 1. Xóa thư quá hạn (responses xóa theo; uploads được gỡ liên kết thành ảnh mồ côi).
  * 2. Xóa ảnh mồ côi trên R2, gồm cả ảnh vừa được gỡ ở bước 1.
  * 3. Dọn sổ đếm rate limit.
+ * 4. Xóa phiên khách ẩn danh bỏ dở (khách còn thư thì giữ, xem 0006).
  * Chạy lại nhiều lần vẫn an toàn.
  */
 export async function runCleanup() {
@@ -33,5 +43,9 @@ export async function runCleanup() {
   }
 
   await purgeRateEvents(new Date(Date.now() - RATE_EVENT_KEEP_HOURS * 3_600_000).toISOString());
-  return { letters, images };
+  const guests = await purgeStaleGuests(
+    new Date(Date.now() - GUEST_KEEP_DAYS * 86_400_000).toISOString(),
+    GUEST_BATCH,
+  );
+  return { letters, images, guests };
 }

@@ -5,6 +5,7 @@ vi.mock("@/lib/server/repo", () => ({
   takeOrphanUploads: vi.fn(),
   restoreUploads: vi.fn(),
   purgeRateEvents: vi.fn(),
+  purgeStaleGuests: vi.fn(),
 }));
 vi.mock("@/lib/server/r2", () => ({ deleteObjects: vi.fn() }));
 
@@ -30,6 +31,7 @@ beforeEach(() => {
   vi.stubEnv("CRON_SECRET", "s3cret");
   vi.mocked(repo.deleteExpiredLetters).mockResolvedValue(2);
   vi.mocked(repo.takeOrphanUploads).mockResolvedValueOnce([orphan]).mockResolvedValue([]);
+  vi.mocked(repo.purgeStaleGuests).mockResolvedValue(3);
 });
 
 describe("cron dọn rác", () => {
@@ -46,9 +48,12 @@ describe("cron dọn rác", () => {
     expect(repo.deleteExpiredLetters).not.toHaveBeenCalled();
   });
 
-  it("xóa thư quá hạn rồi xóa file ảnh mồ côi", async () => {
+  it("xóa thư quá hạn, file ảnh mồ côi rồi phiên khách bỏ dở quá 30 ngày", async () => {
     const response = await call("Bearer s3cret");
-    expect(await response.json()).toEqual({ letters: 2, images: 1 });
+    expect(await response.json()).toEqual({ letters: 2, images: 1, guests: 3 });
+    const [before, limit] = vi.mocked(repo.purgeStaleGuests).mock.calls[0];
+    expect(Date.now() - Date.parse(before)).toBeGreaterThanOrEqual(30 * 86_400_000 - 60_000);
+    expect(limit).toBe(1000);
     expect(deleteObjects).toHaveBeenCalledWith(["uploads/a.webp"]);
     expect(repo.restoreUploads).not.toHaveBeenCalled();
     expect(repo.purgeRateEvents).toHaveBeenCalled();

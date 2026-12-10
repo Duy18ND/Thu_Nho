@@ -84,8 +84,8 @@ export function authErrorMessage(
   if (text.includes("captcha")) {
     return "Đăng nhập đang tạm lỗi trên máy chủ. Vui lòng thử lại sau.";
   }
-  // Provider bị tắt hoặc khóa đăng ký: lỗi cấu hình, không phải do người dùng.
-  if (/(logins|signups|provider).*(disabled|not enabled)|signups? not allowed/.test(text)) {
+  // Provider, đăng ký hoặc liên kết tài khoản (lưu phiên khách) bị tắt: lỗi cấu hình.
+  if (/(logins|signups|provider|linking).*(disabled|not enabled)|signups? not allowed/.test(text)) {
     return "Đăng nhập đang tạm tắt trên máy chủ. Vui lòng thử lại sau.";
   }
   if (mode === "signup" && text.includes("already")) {

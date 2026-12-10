@@ -13,8 +13,8 @@ import {
   type AuthMode,
 } from "@/lib/auth-account";
 import { isInAppBrowser } from "@/lib/in-app-browser";
-import { safeNext } from "@/lib/safe-redirect";
-import { authBrowser, callbackUrl } from "@/lib/supabase/browser";
+import { SAVE_ACCOUNT_MODE, safeNext } from "@/lib/safe-redirect";
+import { authBrowser, callbackUrl, isAnonymousUser } from "@/lib/supabase/browser";
 import { cn } from "@/lib/utils";
 import { AuthField, PasswordField } from "./AuthFields";
 
@@ -98,10 +98,13 @@ export function AuthForm() {
   const authNoticeCode = query.get("loi");
   const linkFailed = authNoticeCode === "lien-ket";
   const googleCancelled = authNoticeCode === "huy-google";
+  const googleExists = authNoticeCode === "google-da-ton-tai";
   const inApp = useInAppBrowser();
+  const initialModeParam = query.get("che-do");
   const [mode, setMode] = useState<AuthMode>(
-    query.get("che-do") === "dang-ky" ? "signup" : "login",
+    initialModeParam === "dang-ky" || initialModeParam === SAVE_ACCOUNT_MODE ? "signup" : "login",
   );
+  const [isGuest, setIsGuest] = useState(false);
   const [account, setAccount] = useState("");
   const [password, setPassword] = useState("");
   const [again, setAgain] = useState("");
@@ -113,13 +116,19 @@ export function AuthForm() {
   const [notice, setNotice] = useState<string>();
 
   useEffect(() => {
-    if (linkFailed || googleCancelled) return;
     let active = true;
     try {
       authBrowser()
         .auth.getUser()
         .then(({ data }) => {
-          if (active && data.user) window.location.replace(next);
+          if (!active || !data.user) return;
+          if (isAnonymousUser(data.user)) {
+            setIsGuest(true);
+            return;
+          }
+          if (!linkFailed && !googleCancelled && !googleExists) {
+            window.location.replace(next);
+          }
         })
         .catch(() => {});
     } catch {
@@ -128,7 +137,7 @@ export function AuthForm() {
     return () => {
       active = false;
     };
-  }, [next, linkFailed, googleCancelled]);
+  }, [next, linkFailed, googleCancelled, googleExists]);
 
   function clearMessages() {
     setAccountError(undefined);
@@ -173,6 +182,37 @@ export function AuthForm() {
         if (error) throw error;
         setNotice("Nếu email này có tài khoản, chúng tôi đã gửi link đặt lại mật khẩu.");
         setBusy(false);
+        return;
+      }
+
+      if (mode === "signup" && isGuest) {
+        // Lưu phiên khách thành tài khoản thật: giữ nguyên user id nên thiệp, ảnh và phản hồi
+        // còn đủ. Supabase chỉ cho khách đặt mật khẩu khi email đã được xác nhận, nên làm hai
+        // bước: gắn email (hoặc tên đăng nhập) trước, rồi mới đặt mật khẩu.
+        const linked = await supabase.auth.updateUser(
+          {
+            email: parsed.authEmail,
+            ...(parsed.kind === "username" ? { data: { username: parsed.display } } : {}),
+          },
+          // Máy chủ bắt xác nhận email: bấm link xong thì sang trang đặt mật khẩu.
+          parsed.kind === "email" ? { emailRedirectTo: callbackUrl("/doi-mat-khau") } : undefined,
+        );
+        if (linked.error) throw linked.error;
+        if (!linked.data.user || isAnonymousUser(linked.data.user)) {
+          if (parsed.kind === "email") {
+            setNotice(
+              "Chúng tôi đã gửi link xác nhận tới email của bạn. Bấm link trong thư (kể cả mục Spam) rồi đặt mật khẩu để hoàn tất lưu tài khoản.",
+            );
+          } else {
+            setError("Chưa lưu được bằng tên đăng nhập. Bạn hãy thử lưu bằng email.");
+          }
+          setBusy(false);
+          return;
+        }
+        const withPassword = await supabase.auth.updateUser({ password });
+        await supabase.auth.refreshSession().catch(() => {});
+        // Tài khoản đã lưu nhưng máy chủ chưa nhận mật khẩu: đặt lại ở trang đổi mật khẩu.
+        window.location.assign(withPassword.error ? "/doi-mat-khau" : next);
         return;
       }
 
@@ -225,15 +265,22 @@ export function AuthForm() {
     clearMessages();
     setGoogleBusy(true);
     try {
-      const { error } = await authBrowser().auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo: callbackUrl(next),
-          queryParams: { prompt: "select_account" },
-        },
-      });
+      const supabase = authBrowser();
+      const options = {
+        redirectTo: callbackUrl(next),
+        queryParams: { prompt: "select_account" },
+      };
+      const { error } =
+        isGuest && mode === "signup"
+          ? await supabase.auth.linkIdentity({ provider: "google", options })
+          : await supabase.auth.signInWithOAuth({ provider: "google", options });
       if (error) {
-        setError("Chưa đăng nhập được bằng Google, hãy thử lại hoặc dùng mật khẩu.");
+        const text = error.message.toLowerCase();
+        setError(
+          isGuest && mode === "signup" && text.includes("already")
+            ? "Tài khoản Google này đã tồn tại trên Thư Nhỏ. Hãy tạo tên đăng nhập & mật khẩu bên dưới để giữ thiệp khách, hoặc chuyển sang tab Đăng nhập để vào tài khoản cũ."
+            : "Chưa đăng nhập được bằng Google, hãy thử lại hoặc dùng mật khẩu.",
+        );
         setGoogleBusy(false);
       }
     } catch {
@@ -242,7 +289,10 @@ export function AuthForm() {
     }
   }
 
-  const heading = HEADINGS[mode];
+  const heading =
+    isGuest && mode === "signup"
+      ? { title: "Lưu tài khoản của bạn", submit: "Lưu tài khoản", busy: "Đang lưu tài khoản..." }
+      : HEADINGS[mode];
 
   return (
     <div className="space-y-5">
@@ -251,9 +301,11 @@ export function AuthForm() {
         <p className="text-sm text-muted-foreground">
           {mode === "forgot"
             ? "Chỉ dùng được cho tài khoản đăng ký bằng email."
-            : next.startsWith("/editor")
-              ? `${mode === "signup" ? "Tạo tài khoản" : "Đăng nhập"} để lưu và xuất bản thiệp của bạn.`
-              : "Để tạo, sửa thiệp và xem phản hồi."}
+            : isGuest && mode === "signup"
+              ? "Toàn bộ thiệp bạn vừa tạo trên trình duyệt này sẽ được giữ nguyên trong tài khoản mới."
+              : next.startsWith("/editor")
+                ? `${mode === "signup" ? "Tạo tài khoản" : "Đăng nhập"} để lưu và xuất bản thiệp của bạn.`
+                : "Để tạo, sửa thiệp và xem phản hồi."}
         </p>
       </header>
 
@@ -292,6 +344,19 @@ export function AuthForm() {
           Bạn đã hủy đăng nhập bằng Google. Hãy thử lại hoặc dùng mật khẩu bên dưới.
         </p>
       )}
+      {googleExists && (
+        <p role="alert" className="rounded-lg border border-primary/30 bg-accent p-3 text-sm">
+          Tài khoản Google này đã có trên Thư Nhỏ nên không gộp tự động được. Hãy đặt tên đăng nhập
+          hoặc email khác bên dưới để giữ thiệp vừa tạo, hoặc chọn tab <strong>Đăng nhập</strong> để
+          vào tài khoản Google cũ.
+        </p>
+      )}
+      {isGuest && mode === "login" && (
+        <p role="status" className="rounded-lg border border-secondary bg-accent p-3 text-xs leading-relaxed">
+          Bạn đang có phiên khách trên trình duyệt này. Nếu muốn <strong>giữ nguyên thiệp vừa tạo</strong>,
+          hãy chọn tab <strong>Đăng ký</strong> để lưu thành tài khoản mới.
+        </p>
+      )}
 
       {mode !== "forgot" && (
         <>
@@ -310,7 +375,11 @@ export function AuthForm() {
               ) : (
                 <GoogleMark />
               )}
-              {googleBusy ? "Đang chuyển tới Google..." : "Tiếp tục với Google"}
+              {googleBusy
+                ? "Đang chuyển tới Google..."
+                : isGuest && mode === "signup"
+                  ? "Liên kết với Google"
+                  : "Tiếp tục với Google"}
             </Button>
           )}
           <div className="flex items-center gap-3 text-xs text-muted-foreground">

@@ -35,13 +35,16 @@ beforeAll(async () => {
   // Các role có sẵn trên Supabase.
   await pg.exec("CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role BYPASSRLS;");
   // Bảng người dùng của Supabase Auth, rút gọn.
-  await pg.exec(`CREATE SCHEMA auth; CREATE TABLE auth.users (id UUID PRIMARY KEY);
+  await pg.exec(`CREATE SCHEMA auth; CREATE TABLE auth.users (id UUID PRIMARY KEY,
+      is_anonymous BOOLEAN NOT NULL DEFAULT false, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
     INSERT INTO auth.users VALUES ('${OWNER}'), ('${OTHER}');`);
   for (const file of [
     "0001_init.sql",
     "0002_upload_orphaned_at.sql",
     "0003_accounts.sql",
     "0004_site_reviews.sql",
+    "0005_review_moderation.sql",
+    "0006_guest_sessions.sql",
   ]) {
     await pg.exec(readFileSync(`supabase/migrations/${file}`, "utf8"));
   }
@@ -188,5 +191,64 @@ describe("thống kê & đánh giá web (0004)", () => {
     await expect(pg.query("SELECT * FROM site_reviews")).rejects.toThrow(/permission denied/);
     await expect(pg.query("SELECT increment_site_visits()")).rejects.toThrow(/permission denied/);
     await pg.exec("RESET ROLE");
+  });
+});
+
+describe("phiên khách ẩn danh (0006)", () => {
+  const guest = async (id: string, createdAgo: string) =>
+    pg.query(
+      "INSERT INTO auth.users (id, is_anonymous, created_at) VALUES ($1, true, NOW() - $2::interval)",
+      [id, createdAgo],
+    );
+  const purge = async () =>
+    Number(
+      (await one<{ n: number }>("SELECT purge_stale_guests(NOW() - INTERVAL '30 days', 100) AS n"))
+        .n,
+    );
+
+  it("thống kê chỉ đếm tài khoản thật", async () => {
+    const before = Number(
+      (await one<{ n: string }>("SELECT count_registered_users() AS n")).n,
+    );
+    await guest("00000000-0000-0000-0000-0000000000d1", "1 day");
+    const after = Number((await one<{ n: string }>("SELECT count_registered_users() AS n")).n);
+    expect(after).toBe(before);
+  });
+
+  it("chỉ dọn khách cũ không còn thư và không tải ảnh gần đây", async () => {
+    const [stale, fresh, withLetter, recentUpload] = [
+      "00000000-0000-0000-0000-0000000000e1",
+      "00000000-0000-0000-0000-0000000000e2",
+      "00000000-0000-0000-0000-0000000000e3",
+      "00000000-0000-0000-0000-0000000000e4",
+    ];
+    await guest(stale, "40 days");
+    await guest(fresh, "2 days");
+    await guest(withLetter, "40 days");
+    await guest(recentUpload, "40 days");
+    await newLetter("khach1", withLetter);
+    await upload("anh-khach-moi", recentUpload, "1 day");
+
+    expect(await purge()).toBeGreaterThanOrEqual(1);
+    const left = await pg.query<{ id: string }>(
+      "SELECT id FROM auth.users WHERE id = ANY($1) ORDER BY id",
+      [[stale, fresh, withLetter, recentUpload]],
+    );
+    expect(left.rows.map((r) => r.id)).toEqual([fresh, withLetter, recentUpload]);
+    // Tài khoản thật cũ không bao giờ bị dọn.
+    expect(await one("SELECT id FROM auth.users WHERE id = $1", [OTHER])).toBeDefined();
+  });
+
+  it("anon và authenticated không gọi được hàm dọn", async () => {
+    for (const role of ["anon", "authenticated"]) {
+      await pg.exec(`SET ROLE ${role}`);
+      await expect(pg.query("SELECT purge_stale_guests(NOW(), 1)")).rejects.toThrow(
+        /permission denied/,
+      );
+      await expect(pg.query("SELECT count_registered_users()")).rejects.toThrow(
+        /permission denied/,
+      );
+      await pg.exec("RESET ROLE");
+    }
   });
 });

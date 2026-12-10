@@ -16,6 +16,7 @@ import {
   trimmedFileName,
 } from "@/lib/client/trim-audio";
 import { useEditorStore } from "@/lib/editor/store";
+import { ensureSession } from "@/lib/supabase/browser";
 import type { WebConfig } from "@/types/letter";
 import { Choice, Field, inputClass, Section, Slider, Toggle } from "./ui";
 
@@ -320,9 +321,10 @@ export function AudioPanel() {
       return;
     }
 
-    // File <= 5MB: tải lên ngay lập tức.
+    // File <= 5MB: tải lên ngay lập tức (tự tạo phiên khách nếu chưa đăng nhập).
     setUploading(true);
     try {
+      await ensureSession();
       const uploaded = await uploadAudio(file);
       set({
         enabled: true,
@@ -349,6 +351,7 @@ export function AudioPanel() {
     setUploading(true);
     setUploadError(undefined);
     try {
+      await ensureSession();
       const blob = trimAudioBufferToWav(trimmer.buffer, trimmer.startSec, trimmer.durationSec);
       const cutFile = new File([blob], trimmedFileName(trimmer.fileName), { type: "audio/wav" });
       const uploaded = await uploadAudio(cutFile);

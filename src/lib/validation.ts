@@ -32,6 +32,7 @@ import {
 
 export const LIMITS = {
   maxActiveLetters: 5,
+  maxGuestActiveLetters: 3,
   maxUserImages: 4,
   maxWebImages: 12,
   maxPhotoboothPhotos: 8,
