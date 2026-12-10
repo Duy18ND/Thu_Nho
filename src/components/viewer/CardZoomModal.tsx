@@ -5,11 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { LetterView } from "@/components/letter/LetterView";
 import { cn } from "@/lib/utils";
 import type { FaceId, PublicLetter } from "@/types/letter";
-
-const FACE_LABELS: Record<FaceId, string> = {
-  front: "Mặt trước",
-  inside: "Mặt sau & QR",
-};
+import { useViewerStrings } from "./ViewerLocale";
 
 function ModalBody({
   letter,
@@ -22,6 +18,8 @@ function ModalBody({
   initialFace: FaceId;
   onClose: () => void;
 }) {
+  const text = useViewerStrings();
+  const faceLabels: Record<FaceId, string> = { front: text.faceFront, inside: text.faceBack };
   const [face, setFace] = useState<FaceId>(initialFace);
   const [zoomed, setZoomed] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -69,7 +67,7 @@ function ModalBody({
       ref={dialogRef}
       role="dialog"
       aria-modal="true"
-      aria-label="Xem phóng to tấm thiệp"
+      aria-label={text.zoomDialog}
       className="fixed inset-0 z-50 flex flex-col overscroll-contain bg-black/85 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-6"
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
@@ -88,7 +86,7 @@ function ModalBody({
                 face === id ? "bg-white text-[#2B2623]" : "text-white/85 hover:bg-white/10",
               )}
             >
-              {FACE_LABELS[id]}
+              {faceLabels[id]}
             </button>
           ))}
         </div>
@@ -96,17 +94,17 @@ function ModalBody({
           <button
             type="button"
             onClick={() => setZoomed((z) => !z)}
-            aria-label={zoomed ? "Thu về vừa màn hình" : "Phóng to thêm"}
+            aria-label={zoomed ? text.zoomOutAria : text.zoomInAria}
             className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/25 sm:text-sm"
           >
             {zoomed ? <ZoomOut className="size-4" /> : <ZoomIn className="size-4" />}
-            {zoomed ? "Vừa khung" : "Phóng to"}
+            {zoomed ? text.fit : text.zoomIn}
           </button>
           <button
             ref={closeRef}
             type="button"
             onClick={onClose}
-            aria-label="Đóng xem phóng to"
+            aria-label={text.closeZoom}
             className="flex size-9 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25"
           >
             <X className="size-5" />
@@ -127,9 +125,7 @@ function ModalBody({
         </div>
       </div>
       <p className="pt-2 text-center text-xs text-white/75">
-        {zoomed
-          ? "Kéo để xem chi tiết · Chạm nút Vừa khung hoặc nhấn Esc để đóng"
-          : "Chạm “Phóng to” để soi rõ từng chi tiết nhỏ"}
+        {zoomed ? text.zoomHintZoomed : text.zoomHint}
       </p>
     </div>
   );

@@ -7,9 +7,9 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { runCelebration } from "@/lib/celebrate";
 import { sendResponse } from "@/lib/client/api";
 import { formatEventDate, mapsLink } from "@/lib/event";
-import { DEFAULT_REPLY_REACTIONS } from "@/lib/responses";
 import type { ResponseInput } from "@/lib/validation";
 import type { WebCelebrateEffect, WebConfig, WebIntensity } from "@/types/letter";
+import { useViewerLocale, useViewerStrings } from "./ViewerLocale";
 
 type Blocks = Required<WebConfig["blocks"]>;
 interface BlockProps {
@@ -21,6 +21,8 @@ interface BlockProps {
 
 /** Gửi một phản hồi; giữ trạng thái đang gửi, lỗi và đã gửi xong. */
 function useResponse(slug: string, preview?: boolean) {
+  const locale = useViewerLocale();
+  const text = useViewerStrings();
   const [state, setState] = useState<{ busy?: boolean; error?: string; sent?: ResponseInput }>({});
   async function send(input: ResponseInput) {
     if (state.busy) return false;
@@ -34,7 +36,10 @@ function useResponse(slug: string, preview?: boolean) {
       setState({ sent: input });
       return true;
     } catch (cause) {
-      setState({ error: cause instanceof Error ? cause.message : "Gửi không được, hãy thử lại." });
+      // Lỗi từ máy chủ viết bằng tiếng Việt: thứ tiếng khác dùng câu chung.
+      setState({
+        error: locale === "vi" && cause instanceof Error ? cause.message : text.sendFailed,
+      });
       return false;
     }
   }
@@ -58,7 +63,8 @@ function Problem({ message }: { message?: string }) {
   ) : null;
 }
 
-function CopySummaryButton({ text }: { text: string }) {
+function CopySummaryButton({ text: summary }: { text: string }) {
+  const text = useViewerStrings();
   const [copied, setCopied] = useState(false);
   return (
     <Button
@@ -67,7 +73,7 @@ function CopySummaryButton({ text }: { text: string }) {
       size="sm"
       onClick={async () => {
         try {
-          await navigator.clipboard.writeText(text);
+          await navigator.clipboard.writeText(summary);
           setCopied(true);
           window.setTimeout(() => setCopied(false), 2000);
         } catch {
@@ -76,28 +82,21 @@ function CopySummaryButton({ text }: { text: string }) {
       }}
     >
       {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-      {copied ? "Đã chép câu trả lời" : "Chép để gửi thêm qua chat"}
+      {copied ? text.copied : text.copyForChat}
     </Button>
   );
 }
 
-const Thanks = ({ children, copyText }: { children: ReactNode; copyText?: string }) => (
-  <div role="status" className="space-y-2.5 rounded-lg border border-primary/20 bg-accent/50 p-3.5">
-    <p className="font-medium text-primary">{children}</p>
-    <p className="text-xs text-muted-foreground">
-      Câu trả lời đã được gửi thẳng về tài khoản của người viết thư.
-    </p>
-    {copyText && <CopySummaryButton text={copyText} />}
-  </div>
-);
-
-const DODGE_TEASES = [
-  "Ơ kìa, bấm nút bên kia cơ mà 😆",
-  "Đừng né nữa, bấm Đồng ý đi mà 🥺",
-  "Nút này hỏng rồi, chỉ bấm được Đồng ý thôi 💌",
-  "Cố nữa nút cũng chạy tiếp á 🏃‍♂️",
-  "Thôi mà, gật đầu một cái cho vui lòng người viết đi ❤️",
-] as const;
+function Thanks({ children, copyText }: { children: ReactNode; copyText?: string }) {
+  const text = useViewerStrings();
+  return (
+    <div role="status" className="space-y-2.5 rounded-lg border border-primary/20 bg-accent/50 p-3.5">
+      <p className="font-medium text-primary">{children}</p>
+      <p className="text-xs text-muted-foreground">{text.sentToWriter}</p>
+      {copyText && <CopySummaryButton text={copyText} />}
+    </div>
+  );
+}
 
 function nextDodgeOffset(prev: { x: number; y: number }) {
   for (let i = 0; i < 6; i++) {
@@ -121,6 +120,7 @@ export function AcceptBlock({
   intensity?: WebIntensity;
 }) {
   const { busy, error, sent, send } = useResponse(slug, preview);
+  const text = useViewerStrings();
   const [dodge, setDodge] = useState({ count: 0, x: 0, y: 0 });
   const [note, setNote] = useState("");
   const name = recipient || undefined;
@@ -146,13 +146,13 @@ export function AcceptBlock({
   const yesScale = mustAccept ? Math.min(1.24, 1 + dodge.count * 0.05) : 1;
   const tease =
     mustAccept && dodge.count > 0
-      ? DODGE_TEASES[(dodge.count - 1) % DODGE_TEASES.length]
+      ? text.dodgeLines[(dodge.count - 1) % text.dodgeLines.length]
       : undefined;
 
   const copyText =
     sent?.action_type === "accept"
       ? [
-          `Mình vừa trả lời thư: ${sent.status === "yes" ? block.yesText : block.noText}`,
+          text.answeredCopy(sent.status === "yes" ? block.yesText : block.noText),
           sent.message ? `“${sent.message}”` : "",
         ]
           .filter(Boolean)
@@ -164,15 +164,15 @@ export function AcceptBlock({
       {sent?.action_type === "accept" ? (
         <Thanks copyText={copyText}>
           {sent.status === "yes"
-            ? `Tuyệt vời! Bạn đã chọn “${block.yesText}”.`
-            : `Đã ghi nhận câu trả lời “${block.noText}”.`}
+            ? text.choseYes(block.yesText)
+            : text.choseNo(block.noText)}
         </Thanks>
       ) : (
         <div className="space-y-3">
           <input
             className={inputClass}
-            aria-label="Lời nhắn kèm theo (không bắt buộc)"
-            placeholder="Nhắn kèm thêm một câu cho người viết (không bắt buộc)..."
+            aria-label={text.noteAria}
+            placeholder={text.notePlaceholder}
             maxLength={300}
             value={note}
             onChange={(event) => setNote(event.target.value)}
@@ -239,11 +239,13 @@ export function RsvpBlock({
   const [status, setStatus] = useState<"attending" | "not_attending">("attending");
   const [guests, setGuests] = useState(1);
   const [message, setMessage] = useState("");
+  const text = useViewerStrings();
+  const locale = useViewerLocale();
 
   return (
-    <Card title="Xác nhận tham dự">
+    <Card title={text.rsvpTitle}>
       <div className="space-y-1 text-sm">
-        <p className="font-medium">{formatEventDate(block.eventDate)}</p>
+        <p className="font-medium">{formatEventDate(block.eventDate, locale)}</p>
         <p>{block.locationName}</p>
         <a
           href={mapsLink(block.mapsUrl, block.locationName)}
@@ -251,12 +253,12 @@ export function RsvpBlock({
           rel="noopener noreferrer"
           className={buttonVariants({ variant: "outline", size: "sm", className: "mt-2" })}
         >
-          <MapPin /> Chỉ đường trên Google Maps
+          <MapPin /> {text.directions}
         </a>
       </div>
 
       {sent ? (
-        <Thanks>Đã ghi nhận. Cảm ơn bạn đã phản hồi!</Thanks>
+        <Thanks>{text.rsvpThanks}</Thanks>
       ) : (
         <form
           className="space-y-3"
@@ -273,19 +275,19 @@ export function RsvpBlock({
         >
           <input
             className={inputClass}
-            aria-label="Tên của bạn"
-            placeholder="Tên của bạn"
+            aria-label={text.yourName}
+            placeholder={text.yourName}
             required
             maxLength={100}
             value={name}
             onChange={(event) => setName(event.target.value)}
           />
           <fieldset className="flex gap-4 text-sm">
-            <legend className="sr-only">Bạn có tham dự không?</legend>
+            <legend className="sr-only">{text.attendLegend}</legend>
             {(
               [
-                ["attending", "Mình sẽ đến"],
-                ["not_attending", "Mình không đến được"],
+                ["attending", text.attending],
+                ["not_attending", text.notAttending],
               ] as const
             ).map(([value, label]) => (
               <label key={value} className="flex items-center gap-2">
@@ -302,7 +304,7 @@ export function RsvpBlock({
           </fieldset>
           {status === "attending" && (
             <label className="flex items-center gap-2 text-sm">
-              Số người đi
+              {text.guests}
               <select
                 className={`${inputClass} w-24`}
                 value={guests}
@@ -316,15 +318,15 @@ export function RsvpBlock({
           )}
           <textarea
             className={inputClass}
-            aria-label="Lời chúc"
-            placeholder="Lời chúc (không bắt buộc)"
+            aria-label={text.wishAria}
+            placeholder={text.wishPlaceholder}
             rows={3}
             maxLength={1000}
             value={message}
             onChange={(event) => setMessage(event.target.value)}
           />
           <Button type="submit" disabled={busy || !name.trim()}>
-            {busy ? "Đang gửi..." : "Gửi xác nhận"}
+            {busy ? text.sending : text.sendRsvp}
           </Button>
         </form>
       )}
@@ -342,10 +344,11 @@ export function PollBlock({
   const { busy, error, sent, send } = useResponse(slug, preview);
   const [choice, setChoice] = useState("");
   const [note, setNote] = useState("");
+  const text = useViewerStrings();
 
   const copyText =
     sent?.action_type === "poll"
-      ? [`Mình đã bình chọn: ${sent.poll_option}`, sent.message ? `“${sent.message}”` : ""]
+      ? [text.pollCopy(sent.poll_option ?? ""), sent.message ? `“${sent.message}”` : ""]
           .filter(Boolean)
           .join(" — ")
       : undefined;
@@ -353,7 +356,7 @@ export function PollBlock({
   return (
     <Card title={block.question}>
       {sent?.action_type === "poll" ? (
-        <Thanks copyText={copyText}>Bạn đã chọn “{sent.poll_option}”.</Thanks>
+        <Thanks copyText={copyText}>{text.pollChose(sent.poll_option ?? "")}</Thanks>
       ) : (
         <form
           className="space-y-3"
@@ -387,14 +390,14 @@ export function PollBlock({
           </fieldset>
           <input
             className={inputClass}
-            aria-label="Ghi chú thêm (không bắt buộc)"
-            placeholder="Nhắn thêm gì đó (không bắt buộc)..."
+            aria-label={text.pollNoteAria}
+            placeholder={text.pollNotePlaceholder}
             maxLength={300}
             value={note}
             onChange={(event) => setNote(event.target.value)}
           />
           <Button type="submit" disabled={busy || !choice}>
-            {busy ? "Đang gửi..." : "Gửi bình chọn"}
+            {busy ? text.sending : text.sendPoll}
           </Button>
         </form>
       )}
@@ -417,7 +420,8 @@ export function ReplyBlock({
   intensity?: WebIntensity;
 }) {
   const { busy, error, sent, send } = useResponse(slug, preview);
-  const reactions = (block.quickReactions ?? [...DEFAULT_REPLY_REACTIONS])
+  const text = useViewerStrings();
+  const reactions = (block.quickReactions ?? [...text.defaultReactions])
     .map((r) => r.trim())
     .filter(Boolean);
   const [name, setName] = useState(recipient);
@@ -428,7 +432,7 @@ export function ReplyBlock({
   const copyText =
     sent?.action_type === "reply"
       ? [
-          "Mình vừa đọc bức thư của cậu rồi nè 💌",
+          text.replyReadMessage,
           sent.reaction ? `(${sent.reaction})` : "",
           sent.message ? `“${sent.message}”` : "",
         ]
@@ -437,10 +441,10 @@ export function ReplyBlock({
       : undefined;
 
   return (
-    <Card title={block.prompt || "Xác nhận & gửi hồi âm thư"}>
+    <Card title={block.prompt || text.replyTitle}>
       {sent?.action_type === "reply" ? (
         <Thanks copyText={copyText}>
-          {sent.reaction ? `Đã gửi xác nhận “${sent.reaction}”!` : "Đã gửi hồi âm của bạn!"}
+          {sent.reaction ? text.replySentReaction(sent.reaction) : text.replySent}
         </Thanks>
       ) : (
         <form
@@ -459,7 +463,7 @@ export function ReplyBlock({
         >
           {reactions.length > 0 && (
             <div className="space-y-1.5">
-              <p className="text-xs font-medium text-muted-foreground">Chọn xác nhận nhanh</p>
+              <p className="text-xs font-medium text-muted-foreground">{text.quickReactions}</p>
               <div className="flex flex-wrap gap-2">
                 {reactions.map((item) => {
                   const active = reaction === item;
@@ -484,16 +488,16 @@ export function ReplyBlock({
           )}
           <input
             className={inputClass}
-            aria-label="Tên của bạn"
-            placeholder="Tên của bạn (không bắt buộc)"
+            aria-label={text.yourName}
+            placeholder={text.yourNameOptional}
             maxLength={100}
             value={name}
             onChange={(event) => setName(event.target.value)}
           />
           <textarea
             className={inputClass}
-            aria-label="Lời hồi âm"
-            placeholder={block.placeholder || "Viết vài dòng trả lời hoặc cảm nhận của cậu..."}
+            aria-label={text.replyAria}
+            placeholder={block.placeholder || text.replyPlaceholder}
             rows={3}
             maxLength={1000}
             value={message}
@@ -501,7 +505,7 @@ export function ReplyBlock({
           />
           <Button type="submit" disabled={busy || !canSend} className="w-full sm:w-auto">
             <Send className="size-4" />
-            {busy ? "Đang gửi hồi âm..." : "Xác nhận & gửi hồi âm"}
+            {busy ? text.sendingReply : text.sendReply}
           </Button>
         </form>
       )}

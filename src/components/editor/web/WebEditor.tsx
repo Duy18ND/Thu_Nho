@@ -23,6 +23,7 @@ import { AudioPanel } from "../AudioPanel";
 import { Toggle } from "../ui";
 import { SectionFields } from "./SectionFields";
 import { SectionList } from "./SectionList";
+import { LocalePicker } from "./LocalePicker";
 import { StylePicker } from "./StylePicker";
 import { WebPreview } from "./WebPreview";
 
@@ -149,7 +150,14 @@ function PanelBody({
   section: WebSection | undefined;
   onTry: (target: DemoTarget) => void;
 }) {
-  if (tab === "style") return <StylePicker onTry={onTry} />;
+  if (tab === "style") {
+    return (
+      <div className="space-y-6">
+        <LocalePicker />
+        <StylePicker onTry={onTry} />
+      </div>
+    );
+  }
   if (tab === "music") {
     return (
       <div className="space-y-4">

@@ -4,7 +4,7 @@
 
 [Live Demo](https://dating-app.duy18namdinh.workers.dev) | [SRS (v2.0)](docs/SRS.md) | [Task Backlog (Excel)](docs/Base_Task_Backlog_Phygital_Letter.xlsx)
 
-> **Summary (EN):** Thư Nhỏ (Phygital Letter Studio) is a personal web application for designing a printable two-sided A4 mini card and C7 envelope kit linked to an interactive QR-triggered web letter. It is built with Next.js App Router, React-Konva, jsPDF, Supabase, and Cloudflare Workers, following a documented SRS-to-backlog workflow with AI-assisted development. The project includes automated CI checks (ESLint, TypeScript, 395 Vitest tests including PGlite SQL migration tests) and daily scheduled cleanup for expired letters and orphaned storage files.
+> **Summary (EN):** Thư Nhỏ (Phygital Letter Studio) is a personal web application for designing a printable two-sided A4 mini card and C7 envelope kit linked to an interactive QR-triggered web letter. It is built with Next.js App Router, React-Konva, jsPDF, Supabase, and Cloudflare Workers, following a documented SRS-to-backlog workflow with AI-assisted development. The project includes automated CI checks (ESLint, TypeScript, 411 Vitest tests including PGlite SQL migration tests) and daily scheduled cleanup for expired letters and orphaned storage files.
 
 ## Demo
 
@@ -25,6 +25,7 @@
 - Trang người nhận `/l/[slug]` không cần đăng nhập: mở thư bằng dấu sáp/kéo nơ/nhấn giữ tim/vuốt xé mép, phát nhạc, chạy hiệu ứng nền và gửi phản hồi (Đồng ý, RSVP, Poll, Hồi âm); cuối trang có link `Viết thư hồi âm` mở trình soạn cùng dịp, điền sẵn tên người gửi.
 - Trước khi xuất bản, cảnh báo chữ mẫu chưa sửa; sau xuất bản hiện ảnh mã QR để quét thử.
 - Xuất file PDF 2 trang chuẩn 1 tờ A4 in đảo cạnh dài (phong bì C7 `114 x 81 mm` + thiệp phẳng `105 x 74 mm`) kèm hộp thoại hướng dẫn in.
+- Trang người nhận có giao diện tiếng Việt, Anh, Trung, Nhật, Hàn; mặc định tự nhận theo thứ tiếng của thư rồi theo máy người nhận.
 - Không có máy in giấy dày: tải ảnh JPG 10×15 (300 dpi) mang ra tiệm ảnh in, gập đôi thành thiệp (không kèm phong bì).
 - Tài khoản qua Supabase Auth (email/tên đăng nhập hoặc Google OAuth), quản lý tại `/thiep-cua-toi` (tối đa 5 thiệp hoạt động/tài khoản, tự hết hạn sau 60 ngày).
 
@@ -76,12 +77,12 @@ Dự án cá nhân phát triển có sự hỗ trợ của AI theo 6 bước có
 2. **Chia task:** Tách thành 50 task theo chặng và mức ưu tiên kèm tiêu chí nghiệm thu trong `docs/Base_Task_Backlog_Phygital_Letter.xlsx`.
 3. **Giao việc cho AI:** Phân công từng task theo phạm vi (`Opus`, `Sonnet`, `Gemini`, `Project Owner`) và đối chiếu theo mã commit.
 4. **Review:** Thực hiện cross-review và kiểm tra bảo mật theo backlog (`T-48`, `T-41`, `T-36`) cùng ghi nhận lỗi QA (`B11`, `H6`).
-5. **Test:** Chạy ESLint, TypeScript, 43 file Vitest (gồm test SQL migration trên PGlite) và `next build` tự động qua `.github/workflows/ci.yml`.
+5. **Test:** Chạy ESLint, TypeScript, 44 file Vitest (gồm test SQL migration trên PGlite) và `next build` tự động qua `.github/workflows/ci.yml`.
 6. **Deploy:** Cấu hình OpenNext Cloudflare Workers (`wrangler.jsonc`), tự động đẩy SQL migration (`supabase-migrations.yml`) và cron dọn dữ liệu (`cleanup.yml`).
 
 ## Quản lý task
 
-Tổng hợp từ sheet `Backlog` trong `docs/Base_Task_Backlog_Phygital_Letter.xlsx` (52 task: **38 Xong**, **5 Chờ QA máy thật**, **0 Đang làm**, **7 Chưa làm**, **2 Bỏ**):
+Tổng hợp từ sheet `Backlog` trong `docs/Base_Task_Backlog_Phygital_Letter.xlsx` (53 task: **39 Xong**, **5 Chờ QA máy thật**, **0 Đang làm**, **7 Chưa làm**, **2 Bỏ**):
 
 | Nhóm việc | Số task | Hoàn thành | Đang làm |
 |---|---:|---:|---:|
@@ -93,7 +94,7 @@ Tổng hợp từ sheet `Backlog` trong `docs/Base_Task_Backlog_Phygital_Letter.
 | 5E — P1: Đồng bộ code và quyết định SRS §7 | 5 | 4 | 0 |
 | 5F — Cải thiện Auth & UX (01/12/2026) | 3 | 3 | 0 |
 | 5G — Dùng thử không đăng nhập & sửa lỗi (05/12/2026) | 4 | 4 | 0 |
-| 5H — Lan truyền & cách in khác (10/12/2026) | 2 | 2 | 0 |
+| 5H — Lan truyền & cách in khác (10/12/2026) | 3 | 3 | 0 |
 
 **Task tiêu biểu:** `T-29` (PDF 1 tờ A4 hai mặt, Xong) · `T-38` (Auth & phân quyền `/api/me/*`, Xong) · `T-57` (Cầu nối bấm chọn xem trước web, Xong) · `T-67` (Tải lười hiệu ứng `/l/[slug]`, Xong) · `T-79` (Google OAuth UX & lưu nháp `localStorage`, Xong) · `T-55` (Bảng thuộc tính mobile không che phần tử đang chọn, Xong) · `T-76` (Lên lịch & kiểm thử cron dọn dữ liệu, Xong) · `T-81` (Sửa lỗi QA `B11` & `H6`, Xong) · `T-83` (Giữ nháp đang dở, dời ngày mẫu, cảnh báo chữ mẫu, giữ `next`, Xong) · `T-87` (Ảnh in tiệm ảnh 10×15, Xong).
 
@@ -120,7 +121,7 @@ npm run dev
 
 ## Kiểm thử và deploy
 
-- **Kiểm thử cục bộ:** `npm run lint`, `npm run typecheck`, `npm test` (43 file test / 395 test case Vitest, chạy qua `scripts/test.mjs`), `npm run build`.
+- **Kiểm thử cục bộ:** `npm run lint`, `npm run typecheck`, `npm test` (44 file test / 411 test case Vitest, chạy qua `scripts/test.mjs`), `npm run build`.
 - **CI/CD (GitHub Actions):** `ci.yml` chạy đủ 4 bước kiểm tra khi push/PR; `supabase-migrations.yml` tự đẩy SQL khi đổi `supabase/migrations/**`; `cleanup.yml` gọi `/api/cron/cleanup` lúc `02:00` giờ Việt Nam hằng ngày.
 - **Deploy production:** Build và đẩy lên Cloudflare Workers qua `npm run cf:deploy` (cấu hình tại `wrangler.jsonc` và `open-next.config.ts`). Trên Windows, `cf:build` cần quyền tạo symlink (bật Developer Mode) và có thể lỗi `ENOENT` khi đường dẫn dự án có dấu tiếng Việt; khi đó build từ đường dẫn không dấu, WSL hoặc Linux.
 

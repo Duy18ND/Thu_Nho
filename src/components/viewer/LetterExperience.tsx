@@ -1,14 +1,16 @@
 "use client";
 
 import { Disc3, Gift, Heart, Scissors } from "lucide-react";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { resolveAudioUrl } from "@/lib/audio-tracks";
 import { recordView } from "@/lib/client/api";
+import { letterLocale } from "@/lib/i18n/viewer-locale";
 import { inkOn } from "@/lib/render/ink";
 import { cn } from "@/lib/utils";
 import { resolveWebStyle } from "@/lib/web-styles";
 import type { PublicLetter, WebStyleConfig } from "@/types/letter";
 import { LetterContent } from "./LetterContent";
+import { useViewerStrings, ViewerLocaleProvider } from "./ViewerLocale";
 
 type Step = "sealed" | "opening" | "open";
 const OPEN_MS = 1650;
@@ -18,10 +20,11 @@ const RIBBON_THRESHOLD = 72;
 const TEAR_RATIO = 0.55;
 
 function MusicButton({ onToggle, playing }: { onToggle: () => void; playing: boolean }) {
+  const text = useViewerStrings();
   return (
     <button
       type="button"
-      aria-label={playing ? "Tắt nhạc" : "Bật nhạc"}
+      aria-label={playing ? text.musicOff : text.musicOn}
       aria-pressed={playing}
       onClick={onToggle}
       className="fixed top-[max(0.75rem,env(safe-area-inset-top))] right-[max(0.75rem,env(safe-area-inset-right))] z-40 flex size-11 items-center justify-center rounded-full border bg-card/90 text-primary shadow-md backdrop-blur"
@@ -34,15 +37,7 @@ function MusicButton({ onToggle, playing }: { onToggle: () => void; playing: boo
   );
 }
 
-/** FR-08 & FR-15: phong bì với 3 kiểu mở (wax_seal, ribbon, hold_heart), hỗ trợ bàn phím và nhạc iOS Safari. */
-export function LetterExperience({
-  letter,
-  recipient,
-  preview,
-  editing,
-  styleOverride,
-  initialStep = "sealed",
-}: {
+interface ExperienceProps {
   letter: PublicLetter;
   recipient: string;
   preview?: boolean;
@@ -50,7 +45,38 @@ export function LetterExperience({
   editing?: boolean;
   styleOverride?: WebStyleConfig;
   initialStep?: Step;
-}) {
+}
+
+/**
+ * Trang người nhận ở ngôn ngữ của thư (FR-08). `acceptLanguage` chỉ trang /l/[slug] truyền vào;
+ * xem thử và khung xem trước không có, khi đó "Tự động" chỉ dựa vào chữ trong thư.
+ */
+export function LetterExperience({
+  acceptLanguage,
+  ...props
+}: ExperienceProps & { acceptLanguage?: string | null }) {
+  const { letter } = props;
+  const { locale, lang } = useMemo(() => letterLocale(letter, acceptLanguage), [letter, acceptLanguage]);
+  return (
+    <ViewerLocaleProvider locale={locale}>
+      {/* display: contents giữ nguyên bố cục; lang giúp chữ Hán/Nhật/Hàn chọn đúng kiểu chữ. */}
+      <div lang={lang} className="contents">
+        <Experience {...props} />
+      </div>
+    </ViewerLocaleProvider>
+  );
+}
+
+/** FR-08 & FR-15: phong bì với 3 kiểu mở (wax_seal, ribbon, hold_heart), hỗ trợ bàn phím và nhạc iOS Safari. */
+function Experience({
+  letter,
+  recipient,
+  preview,
+  editing,
+  styleOverride,
+  initialStep = "sealed",
+}: ExperienceProps) {
+  const text = useViewerStrings();
   const { envelopeColor, waxSealColor, senderName, audio: music } = letter.web_config;
   const name = recipient || letter.web_config.recipientName;
   const src = music.enabled ? resolveAudioUrl(music) : null;
@@ -248,7 +274,7 @@ export function LetterExperience({
               className="absolute inset-x-0 bottom-[10%] z-20 truncate px-6 text-center font-dancing text-2xl sm:text-3xl"
               style={{ color: ink }}
             >
-              {name ? `Gửi ${name}` : "Gửi bạn"}
+              {name ? text.to(name) : text.toYou}
             </p>
             {/* Nắp phong bì */}
             <div
@@ -267,7 +293,7 @@ export function LetterExperience({
                 type="button"
                 onClick={() => open()}
                 disabled={opening}
-                aria-label="Bóc dấu sáp để mở thư"
+                aria-label={text.sealAria}
                 className={cn(
                   "absolute top-[60%] left-1/2 z-40 flex size-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full shadow-lg ring-4 ring-black/10 transition duration-300 focus-visible:ring-ring sm:size-20",
                   !opening && "animate-pulse motion-reduce:animate-none",
@@ -296,7 +322,7 @@ export function LetterExperience({
                 <button
                   type="button"
                   disabled={opening}
-                  aria-label="Kéo nơ sang phải hoặc nhấn để mở thư"
+                  aria-label={text.ribbonAria}
                   onPointerDown={(event) => {
                     if (opening) return;
                     event.currentTarget.setPointerCapture(event.pointerId);
@@ -344,7 +370,7 @@ export function LetterExperience({
                   )}
                 >
                   <Gift className="size-4" />
-                  Kéo nơ →
+                  {text.ribbonPull}
                 </button>
               </>
             )}
@@ -355,7 +381,7 @@ export function LetterExperience({
               <button
                 type="button"
                 disabled={opening}
-                aria-label="Vuốt ngang dọc mép trên để xé phong bì, hoặc nhấn để mở thư"
+                aria-label={text.tearAria}
                 onPointerDown={(event) => {
                   if (opening) return;
                   event.currentTarget.setPointerCapture(event.pointerId);
@@ -436,7 +462,7 @@ export function LetterExperience({
                     transform: `translate(${ribbonPull}px, -50%)`,
                   }}
                 >
-                  <Scissors className="size-3.5" /> Xé
+                  <Scissors className="size-3.5" /> {text.tearButton}
                 </span>
               </button>
             )}
@@ -446,7 +472,7 @@ export function LetterExperience({
               <button
                 type="button"
                 disabled={opening}
-                aria-label="Nhấn giữ trái tim để mở thư, hoặc nhấn Enter để mở ngay"
+                aria-label={text.heartAria}
                 onPointerDown={beginHold}
                 onPointerUp={cancelHold}
                 onPointerLeave={cancelHold}
@@ -502,12 +528,12 @@ export function LetterExperience({
           <div className={cn("space-y-2 text-center transition-opacity", opening && "opacity-0")}>
             <p className="font-medium">
               {openMode === "ribbon"
-                ? "Kéo nơ sang phải (hoặc chạm) để mở thư"
+                ? text.hintRibbon
                 : openMode === "tear"
-                  ? "Vuốt ngang dọc mép trên để xé phong bì (hoặc chạm)"
+                  ? text.hintTear
                 : openMode === "hold_heart"
-                  ? "Nhấn giữ trái tim trong 1 giây để mở thư"
-                  : "Chạm vào con dấu để mở thư"}
+                  ? text.hintHeart
+                  : text.hintSeal}
             </p>
             {openMode !== "wax_seal" && (
               <button
@@ -516,17 +542,17 @@ export function LetterExperience({
                 disabled={opening}
                 className="text-xs underline underline-offset-4 opacity-80 hover:opacity-100"
               >
-                Hoặc bấm nhanh để mở ngay
+                {text.quickOpen}
               </button>
             )}
             {senderName && (
               <p className="text-sm" style={{ color: t.muted }}>
-                Từ {senderName}
+                {text.from(senderName)}
               </p>
             )}
             {src && (
               <p className="text-xs" style={{ color: t.muted }}>
-                Thư có nhạc, hãy bật âm lượng
+                {text.soundOn}
               </p>
             )}
           </div>

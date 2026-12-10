@@ -9,6 +9,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
+import { formatViewerDate } from "@/lib/i18n/viewer-strings";
 import { parseLocalDate } from "@/lib/local-date";
 import { cn } from "@/lib/utils";
 import { isSectionEmpty, SECTION_LABELS } from "@/lib/web-section-info";
@@ -34,6 +35,7 @@ import {
   ScratchCard,
   StoryBoard,
 } from "./lazy-parts";
+import { useViewerLocale, useViewerStrings } from "./ViewerLocale";
 import { WebPhotoFrame } from "./WebPhotoFrame";
 
 function subscribeReducedMotion(cb: () => void) {
@@ -227,6 +229,7 @@ function RingCount({
   headingStyle: CSSProperties;
 }) {
   const { ref, visible } = useInViewOnce(20);
+  const text = useViewerStrings();
   return (
     <div ref={ref}>
       <RingCounter run={visible} accent={accent} track={track}>
@@ -237,7 +240,7 @@ function RingCount({
           <AnimatedNumber target={target} />
         </span>
         <span className="text-sm font-medium" style={{ color: muted }}>
-          ngày
+          {text.dayUnit(target)}
         </span>
       </RingCounter>
     </div>
@@ -305,15 +308,14 @@ function daysBetween(dateIso: string, mode: CounterMode): number | null {
   return mode === "since" ? Math.max(0, diff) : Math.max(0, -diff);
 }
 
-function formatDateVi(dateIso?: string): string {
-  if (!dateIso) return "";
-  const parsed = parseLocalDate(dateIso);
-  if (!parsed) return dateIso;
-  return new Intl.DateTimeFormat("vi-VN", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  }).format(parsed);
+/** Ngày theo ngôn ngữ trang (tiếng Việt: 25/12/2026). */
+function useDateLabel(): (dateIso?: string) => string {
+  const locale = useViewerLocale();
+  return (dateIso) => {
+    if (!dateIso) return "";
+    const parsed = parseLocalDate(dateIso);
+    return parsed ? formatViewerDate(parsed, locale) : dateIso;
+  };
 }
 
 function AnimatedNumber({ target }: { target: number }) {
@@ -358,9 +360,10 @@ function FlipCalendarDigits({
   border: string;
   headingStyle: CSSProperties;
 }) {
+  const text = useViewerStrings();
   const digits = String(target).padStart(2, "0").split("");
   return (
-    <div className="flex items-center justify-center gap-2" aria-label={`${target} ngày`}>
+    <div className="flex items-center justify-center gap-2" aria-label={text.daysAria(target)}>
       {digits.map((digit, i) => (
         <span
           key={i}
@@ -399,9 +402,11 @@ function MemoryCard({
   resolvedStyle: ResolvedWebStyle;
 }) {
   const [flipped, setFlipped] = useState(false);
+  const text = useViewerStrings();
+  const formatDate = useDateLabel();
   const t = resolvedStyle.theme.tokens;
   const accent = resolvedStyle.accent;
-  const label = `Kỷ niệm ${String(index + 1).padStart(2, "0")}`;
+  const label = text.memoryLabel(String(index + 1).padStart(2, "0"));
 
   if (photoMode === "flip") {
     return (
@@ -434,7 +439,7 @@ function MemoryCard({
                   <p className="text-base font-semibold">{label}</p>
                   {item.date && (
                     <p className="text-xs" style={{ color: t.muted }}>
-                      {formatDateVi(item.date)}
+                      {formatDate(item.date)}
                     </p>
                   )}
                 </div>
@@ -443,18 +448,18 @@ function MemoryCard({
                 className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium"
                 style={{ color: accent }}
               >
-                <RotateCw className="size-3.5" /> Chạm để lật xem lời nhắn
+                <RotateCw className="size-3.5" /> {text.flipToRead}
               </span>
             </>
           ) : (
             <div className="flex flex-1 flex-col justify-between gap-3 py-2">
               <div className="flex items-center justify-between text-xs font-medium" style={{ color: t.muted }}>
                 <span>{label}</span>
-                {item.date && <span>{formatDateVi(item.date)}</span>}
+                {item.date && <span>{formatDate(item.date)}</span>}
               </div>
               <p className="text-sm leading-relaxed sm:text-base">{item.caption}</p>
               <span className="inline-flex items-center gap-1.5 text-xs font-medium" style={{ color: accent }}>
-                <RotateCw className="size-3.5" /> Chạm để lật lại
+                <RotateCw className="size-3.5" /> {text.flipBack}
               </span>
             </div>
           )}
@@ -489,13 +494,13 @@ function MemoryCard({
             style={{ borderColor: t.border, color: t.muted }}
           >
             <span>{label}</span>
-            {item.date && <span>{formatDateVi(item.date)}</span>}
+            {item.date && <span>{formatDate(item.date)}</span>}
           </div>
         )}
         <figcaption className="space-y-1.5">
           {item.image && item.date && (
             <p className="text-xs font-medium" style={{ color: t.muted }}>
-              {formatDateVi(item.date)}
+              {formatDate(item.date)}
             </p>
           )}
           <p className="text-sm leading-relaxed sm:text-base">{item.caption}</p>
@@ -520,6 +525,8 @@ export function ScrollStory({
   editing?: boolean;
 }) {
   const { blocks, senderName, sections = [] } = letter.web_config;
+  const text = useViewerStrings();
+  const formatDate = useDateLabel();
   const name = recipient || letter.web_config.recipientName;
   const hasBlocks = Boolean(
     blocks.acceptButton?.enabled ||
@@ -597,7 +604,7 @@ export function ScrollStory({
                   <p className="font-medium" style={{ color: t.ink }}>
                     {SECTION_LABELS[section.type]}
                   </p>
-                  <p className="text-sm">Chạm để thêm nội dung</p>
+                  <p className="text-sm">{text.addContent}</p>
                 </div>
               </section>
             );
@@ -623,14 +630,14 @@ export function ScrollStory({
                       }}
                     >
                       <Sparkles className="size-3.5" style={{ color: accent }} />
-                      {letter.title || "Một lá thư nhỏ"}
+                      {letter.title || text.untitledLetter}
                     </div>
 
                     <h1
                       style={{ ...headingStyle, color: accent }}
                       className="text-balance text-4xl leading-tight font-semibold tracking-tight sm:text-6xl"
                     >
-                      {name ? `Gửi ${name}` : "Gửi người thương"}
+                      {name ? text.to(name) : text.toDear}
                     </h1>
 
                     {section.image && (
@@ -645,7 +652,7 @@ export function ScrollStory({
                         <div className="aspect-[4/3] w-full overflow-hidden rounded-xl">
                           <StoryPhoto
                             image={section.image}
-                            alt={letter.title || "Ảnh bìa"}
+                            alt={letter.title || text.coverAlt}
                             defaultFit="cover"
                           />
                         </div>
@@ -666,7 +673,7 @@ export function ScrollStory({
                       className="mt-4 flex flex-col items-center gap-1.5 text-xs tracking-wide"
                       style={{ color: t.muted }}
                     >
-                      <span>Lướt xuống để đọc tiếp</span>
+                      <span>{text.scrollMore}</span>
                       <ArrowDown
                         aria-hidden
                         className="size-4 animate-bounce motion-reduce:animate-none"
@@ -694,7 +701,7 @@ export function ScrollStory({
                           className="overflow-hidden rounded-xl md:col-span-5"
                           style={frameSize(section.image)}
                         >
-                          <StoryPhoto image={section.image} alt="Ngày đầu tiên" />
+                          <StoryPhoto image={section.image} alt={text.firstDay} />
                         </div>
                       )}
                       <div className={cn("space-y-4", section.image && "md:col-span-7")}>
@@ -704,11 +711,11 @@ export function ScrollStory({
                             style={{ backgroundColor: t.surfaceAlt, color: accent }}
                           >
                             <Calendar className="size-3.5" />
-                            Ngày đầu tiên
+                            {text.firstDay}
                           </span>
                           {section.date && (
                             <span className="text-xs font-medium" style={{ color: t.muted }}>
-                              {formatDateVi(section.date)}
+                              {formatDate(section.date)}
                             </span>
                           )}
                         </div>
@@ -730,14 +737,14 @@ export function ScrollStory({
                       className="text-xs font-medium tracking-widest uppercase"
                       style={{ color: t.muted }}
                     >
-                      Góc kỷ niệm
+                      {text.memoriesEyebrow}
                     </p>
                     <h2 style={headingStyle} className="text-2xl font-semibold sm:text-3xl">
-                      {section.title || "Những khoảnh khắc mình nhớ mãi"}
+                      {section.title || text.memoriesTitle}
                     </h2>
                   </Reveal>
                   {photo === "filmstrip" ? (
-                    <FilmStrip label={section.title || "Dải ảnh kỷ niệm"}>
+                    <FilmStrip label={section.title || text.filmStripLabel}>
                       {items.map((item, index) => (
                         <FilmFrame key={item.id}>
                           <MemoryCard
@@ -777,10 +784,10 @@ export function ScrollStory({
                       className="text-xs font-medium tracking-widest uppercase"
                       style={{ color: t.muted }}
                     >
-                      Từ những điều nhỏ nhất
+                      {text.likesEyebrow}
                     </p>
                     <h2 style={headingStyle} className="text-2xl font-semibold sm:text-3xl">
-                      {section.title || "Điều mình thích ở cậu"}
+                      {section.title || text.likesTitle}
                     </h2>
                   </Reveal>
                   <ol
@@ -843,7 +850,7 @@ export function ScrollStory({
                               headingStyle={headingStyle}
                             />
                             <span className="text-sm font-medium" style={{ color: t.muted }}>
-                              ngày
+                              {text.dayUnit(count)}
                             </span>
                           </div>
                         ) : (
@@ -855,7 +862,7 @@ export function ScrollStory({
                               <AnimatedNumber target={count} />
                             </span>
                             <span className="text-base font-medium" style={{ color: t.muted }}>
-                              ngày
+                              {text.dayUnit(count)}
                             </span>
                           </div>
                         ))}
@@ -864,7 +871,7 @@ export function ScrollStory({
                       )}
                       {section.date && (
                         <p className="text-xs" style={{ color: t.muted }}>
-                          Mốc ngày: {formatDateVi(section.date)}
+                          {text.milestone(formatDate(section.date))}
                         </p>
                       )}
                     </div>
@@ -957,7 +964,7 @@ export function ScrollStory({
                     <PhotoboothStrip
                       title={section.title}
                       caption={section.caption}
-                      dateLabel={formatDateVi(section.date)}
+                      dateLabel={formatDate(section.date)}
                       stripColor={section.stripColor}
                       layout={section.layout}
                       animation={section.animation}
@@ -1006,7 +1013,7 @@ export function ScrollStory({
                     </p>
                     {(section.signature || senderName) && (
                       <p style={{ ...scriptStyle, color: accent }} className="text-3xl sm:text-4xl">
-                        {section.signature || `Từ ${senderName}`}
+                        {section.signature || text.from(senderName)}
                       </p>
                     )}
                   </Reveal>
@@ -1020,14 +1027,11 @@ export function ScrollStory({
           className="space-y-2 border-t pt-6 text-center text-xs"
           style={{ borderColor: t.border, color: t.muted }}
         >
-          {!preview && formatDateVi(letter.expires_at) && (
-            <p>
-              Mẹo nhỏ: quay màn hình lại để giữ làm kỷ niệm. Thư sẽ tự xóa sau ngày{" "}
-              {formatDateVi(letter.expires_at)}.
-            </p>
+          {!preview && formatDate(letter.expires_at) && (
+            <p>{text.keepTip(formatDate(letter.expires_at))}</p>
           )}
           <p>
-            Tạo bằng Thư Nhỏ ·{" "}
+            {text.madeWith} ·{" "}
             <ReplyLink
               letter={letter}
               preview={preview}

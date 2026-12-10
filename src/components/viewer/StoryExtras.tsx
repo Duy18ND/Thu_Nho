@@ -4,6 +4,7 @@ import { RotateCcw, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { inkOn } from "@/lib/render/ink";
 import { cn } from "@/lib/utils";
+import { useViewerStrings } from "./ViewerLocale";
 import { WebPhotoFrame } from "./WebPhotoFrame";
 import type {
   PhotoboothAnimation,
@@ -114,6 +115,7 @@ function PhotoboothPhoto({
   showIndex?: boolean;
   stripInk?: string;
 }) {
+  const text = useViewerStrings();
   const fx = Math.round((photo.focus?.x ?? 0.5) * 100);
   const fy = Math.round((photo.focus?.y ?? 0.5) * 100);
   const zoom = photo.zoom ?? 1;
@@ -129,7 +131,7 @@ function PhotoboothPhoto({
       {/* eslint-disable-next-line @next/next/no-img-element -- ảnh người dùng R2 */}
       <img
         src={photo.src}
-        alt={caption || `Ảnh photobooth ${index + 1}`}
+        alt={caption || text.photoAlt(index + 1)}
         loading="lazy"
         decoding="async"
         className={cn("h-full w-full", fitClass)}
@@ -215,6 +217,7 @@ export function PhotoboothStrip({
   accent: string;
   mutedColor: string;
 }) {
+  const text = useViewerStrings();
   const rootRef = useRef<HTMLDivElement>(null);
   const [seen, setSeen] = useState(false);
   const [playKey, setPlayKey] = useState(0);
@@ -516,7 +519,7 @@ export function PhotoboothStrip({
           className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium opacity-75 transition-opacity hover:opacity-100"
           style={{ color: mutedColor, borderColor: "rgba(0,0,0,0.12)" }}
         >
-          <RotateCcw className="size-3" /> Xem lại hiệu ứng
+          <RotateCcw className="size-3" /> {text.replayEffect}
         </button>
       )}
     </div>
@@ -544,6 +547,8 @@ export function ScratchCard({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [revealed, setRevealed] = useState(false);
   const drawingRef = useRef(false);
+  const text = useViewerStrings();
+  const promptText = prompt || text.scratchPrompt;
   const strokesRef = useRef(0);
 
   useEffect(() => {
@@ -579,8 +584,8 @@ export function ScratchCard({
     ctx.font = "600 15px system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(prompt || "Quẹt tay cào để xem bí mật ✨", w / 2, h / 2);
-  }, [foilColor, prompt, revealed]);
+    ctx.fillText(promptText, w / 2, h / 2);
+  }, [foilColor, promptText, revealed]);
 
   function scratchAt(clientX: number, clientY: number) {
     const canvas = canvasRef.current;
@@ -613,7 +618,7 @@ export function ScratchCard({
       style={{ backgroundColor: surface, borderColor: border }}
     >
       <div className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider" style={{ color: accent }}>
-        <Sparkles className="size-3.5" /> Thẻ cào bí mật
+        <Sparkles className="size-3.5" /> {text.scratchTitle}
       </div>
       <div
         className="relative flex min-h-[160px] items-center justify-center overflow-hidden rounded-xl border p-5"
@@ -650,7 +655,7 @@ export function ScratchCard({
           className="text-xs font-medium underline underline-offset-4 opacity-75 hover:opacity-100"
           style={{ color: accent }}
         >
-          Chạm để mở nhanh
+          {text.tapToReveal}
         </button>
       )}
     </div>
