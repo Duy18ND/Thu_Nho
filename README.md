@@ -82,7 +82,7 @@ Dự án cá nhân phát triển có sự hỗ trợ của AI theo 6 bước có
 
 ## Quản lý task
 
-Tổng hợp từ sheet `Backlog` trong `docs/Base_Task_Backlog_Phygital_Letter.xlsx` (53 task: **39 Xong**, **5 Chờ QA máy thật**, **0 Đang làm**, **7 Chưa làm**, **2 Bỏ**):
+Tổng hợp từ sheet `Backlog` trong `docs/Base_Task_Backlog_Phygital_Letter.xlsx` (54 task: **40 Xong**, **5 Chờ QA máy thật**, **0 Đang làm**, **7 Chưa làm**, **2 Bỏ**):
 
 | Nhóm việc | Số task | Hoàn thành | Đang làm |
 |---|---:|---:|---:|
@@ -95,6 +95,7 @@ Tổng hợp từ sheet `Backlog` trong `docs/Base_Task_Backlog_Phygital_Letter.
 | 5F — Cải thiện Auth & UX (01/12/2026) | 3 | 3 | 0 |
 | 5G — Dùng thử không đăng nhập & sửa lỗi (05/12/2026) | 4 | 4 | 0 |
 | 5H — Lan truyền & cách in khác (10/12/2026) | 3 | 3 | 0 |
+| 5I — Phiên khách (10/12/2026) | 1 | 1 | 0 |
 
 **Task tiêu biểu:** `T-29` (PDF 1 tờ A4 hai mặt, Xong) · `T-38` (Auth & phân quyền `/api/me/*`, Xong) · `T-57` (Cầu nối bấm chọn xem trước web, Xong) · `T-67` (Tải lười hiệu ứng `/l/[slug]`, Xong) · `T-79` (Google OAuth UX & lưu nháp `localStorage`, Xong) · `T-55` (Bảng thuộc tính mobile không che phần tử đang chọn, Xong) · `T-76` (Lên lịch & kiểm thử cron dọn dữ liệu, Xong) · `T-81` (Sửa lỗi QA `B11` & `H6`, Xong) · `T-83` (Giữ nháp đang dở, dời ngày mẫu, cảnh báo chữ mẫu, giữ `next`, Xong) · `T-87` (Ảnh in tiệm ảnh 10×15, Xong).
 
@@ -123,7 +124,7 @@ npm run dev
 
 ## Kiểm thử và deploy
 
-- **Kiểm thử cục bộ:** `npm run lint`, `npm run typecheck`, `npm test` (44 file test / 411 test case Vitest, chạy qua `scripts/test.mjs`), `npm run build`.
+- **Kiểm thử cục bộ:** `npm run lint`, `npm run typecheck`, `npm test` (44 file test / 416 test case Vitest, chạy qua `scripts/test.mjs`), `npm run build`.
 - **CI/CD (GitHub Actions):** `ci.yml` chạy đủ 4 bước kiểm tra khi push/PR; `supabase-migrations.yml` tự đẩy SQL khi đổi `supabase/migrations/**`; `cleanup.yml` gọi `/api/cron/cleanup` lúc `02:00` giờ Việt Nam hằng ngày.
 - **Deploy production:** Build và đẩy lên Cloudflare Workers qua `npm run cf:deploy` (cấu hình tại `wrangler.jsonc` và `open-next.config.ts`). Trên Windows, `cf:build` cần quyền tạo symlink (bật Developer Mode) và có thể lỗi `ENOENT` khi đường dẫn dự án có dấu tiếng Việt; khi đó build từ đường dẫn không dấu, WSL hoặc Linux.
 

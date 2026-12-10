@@ -29,6 +29,7 @@
 | cập nhật 05/12/2026 | Trình soạn mở cho khách dùng thử, chỉ đăng nhập khi xuất bản; gợi ý 4 bước; thẻ đánh giá nhanh sau xuất bản; thêm 3 mẫu Noel & Tết (tổng 15). Sửa lỗi: giữ nháp đang điền dở, dời ngày mẫu đã qua, cảnh báo chữ mẫu trước khi xuất bản, giữ `next` khi đăng nhập hỏng, ảnh QR xem trước (`H6`), mẫu `holiday` thiếu phần tương tác (`T-84`), trang xem thử còn chữ trong ngoặc (`T-85`). |
 | cập nhật 06/12/2026 | Gắn secret `SITE_URL`, `CRON_SECRET` trên GitHub; cron dọn dữ liệu chạy tay thành công trên production (`T-76`). |
 | cập nhật 10/12/2026 | Sửa nút quay lại của Android không đóng hộp sửa chữ từ lần mở thứ ba (`b5f838a`, đã kiểm trên production); QR của bản in thử mở đúng trang xem thử của mẫu đang dùng (`1ce37dc`). Thêm link `Viết thư hồi âm` cuối trang người nhận (`T-86`), ảnh in ở tiệm ảnh khổ 10×15 (`T-87`) và giao diện trang người nhận 5 thứ tiếng (Việt, Anh, Trung, Nhật, Hàn), mặc định tự nhận (`T-88`). |
+| cập nhật 10/12/2026 (phiên khách) | Soạn, tải ảnh/nhạc và xuất bản không cần đăng nhập trước nhờ phiên khách ẩn danh; lưu thành tài khoản sau (`T-89`, migration `0006`). |
 
 ## 1. Tổng quan & phạm vi
 
@@ -176,9 +177,10 @@ Chữ lồng <= 12 ký tự, một câu <= 80 ký tự, phông; in trên nắp t
 Hiện hai trang sẽ in bằng **cùng hàm** xuất PDF; nút **Tải PDF thử** trước khi xuất bản (QR mở `/xem-thu/[mau]`, có cảnh báo không dùng bản thử để tặng).
 
 ### FR-14 — Tài khoản & Thiệp của tôi
-- Bắt buộc đăng nhập: `/thiep-cua-toi`, `/doi-mat-khau`, mọi API tạo/sửa/xóa/tải lên/xem phản hồi. `/editor` mở cho khách soạn thử: dùng được chữ, mẫu, sticker, nền, nhạc có sẵn; tải ảnh/nhạc riêng và xuất bản thì phải đăng nhập. Bấm Xuất bản khi chưa đăng nhập: lưu nháp, mời đăng nhập, quay lại `/editor?...&tiep-tuc=1` và tự khôi phục nháp. Không cần: trang chủ, `/l/[slug]`, gửi phản hồi, ghi lượt mở, đăng nhập, chính sách riêng tư. Chuyển hướng sau đăng nhập chỉ nhận đường dẫn nội bộ; hủy Google hoặc link hỏng vẫn giữ `next`.
+- Bắt buộc đăng nhập: `/thiep-cua-toi`, `/doi-mat-khau`, mọi API tạo/sửa/xóa/tải lên/xem phản hồi. `/editor` mở cho khách soạn thử: dùng được chữ, mẫu, sticker, nền, nhạc có sẵn; tải ảnh/nhạc riêng và xuất bản tự tạo **phiên khách ẩn danh** (`T-89`). Nếu máy chủ chưa bật đăng nhập ẩn danh thì như cũ: lưu nháp, mời đăng nhập, quay lại `/editor?...&tiep-tuc=1` và tự khôi phục nháp. Không cần: trang chủ, `/l/[slug]`, gửi phản hồi, ghi lượt mở, đăng nhập, chính sách riêng tư. Chuyển hướng sau đăng nhập chỉ nhận đường dẫn nội bộ; hủy Google hoặc link hỏng vẫn giữ `next`.
 - Đăng nhập: tên đăng nhập 3–32 ký tự (ánh xạ nội bộ sang `@user.phygital.invalid`, cần tắt Confirm email) hoặc email + mật khẩu >= 8 ký tự; quên mật khẩu cho email thật; Google OAuth (nút Google SVG 4 màu có trạng thái đang chuyển trang; cần điền Client ID/Secret trên Supabase). Trình duyệt nhúng: tắt nút Google, hướng dẫn mở bằng Chrome/Safari. Phiên lưu qua cookie `@supabase/ssr` (`src/proxy.ts`). **Không dùng captcha**.
 - Lưu nháp cục bộ (`src/lib/editor/local-draft.ts`): trong `/editor`, trình soạn tự động lưu bản nháp vào `localStorage` (debounce 800 ms + `pagehide`/`visibilitychange`, tách theo `new:<template>` và `edit:<id>`, TTL 14 ngày), giữ cả nháp có khối tương tác đang điền dở (luật điền đủ chỉ kiểm khi xuất bản), hiện nhãn `Đã lưu nháp` và thanh `Khôi phục / Bỏ qua` khi tải lại trang; tự xóa khi Xuất bản / Lưu thay đổi.
+- **Phiên khách** (`T-89`): tối đa 3 thiệp đang hoạt động; trang chủ hiện nút `Lưu tài khoản`; lưu bằng tên đăng nhập/email + mật khẩu hoặc liên kết Google, giữ nguyên thiệp (cần bật *anonymous sign-ins* và *manual linking* trên Supabase). Cron xóa khách quá 30 ngày không còn thiệp và không tải ảnh gần đây. Số `Tài khoản` ở trang chủ không đếm khách. Đăng nhập vào một tài khoản đã có sẵn thì thiệp của phiên khách không được chuyển sang.
 - **Mỗi tài khoản tối đa 5 thiệp đang hoạt động** (chưa hết hạn). Tạo thiệp thứ 6 trả 409 kèm hướng dẫn xóa bớt hoặc sửa thiệp cũ.
 - Thiệp của tôi: danh sách mới nhất trước; tên, ảnh mặt trước, ngày tạo, ngày hết hạn, lượt mở, số phản hồi; Sửa, Xem thử, QR (PNG), Tải PDF, chia sẻ ?to=, Xóa (xác nhận). Còn <= 7 ngày thì cảnh báo và gợi ý quay màn hình. Chi tiết `/thiep-cua-toi/[id]` có phản hồi và hồi âm.
 - Xóa tài khoản xóa mọi thiệp và phản hồi; ảnh do cron dọn. Server xác minh phiên với Supabase; thiệp không tồn tại và thiệp người khác cùng trả 404; API thay đổi dữ liệu kiểm tra Origin.
@@ -368,12 +370,13 @@ export const PRINT_CONFIG = {
 } as const;
 ```
 
-### 5.2. Cơ sở dữ liệu (migrations `0001` → `0005`)
+### 5.2. Cơ sở dữ liệu (migrations `0001` → `0006`)
 - `letters`: id, slug VARCHAR(12) UNIQUE, owner_id (auth.users, xóa theo), template_type CHECK 4 giá trị, title, canvas_data JSONB, web_config JSONB, view_count, creator_ip_hash, expires_at (mặc định +60 ngày), created_at, updated_at. Không còn edit_token.
 - `responses`: letter_id, responder_name, action_type CHECK ('accept','rsvp','poll'), status, guest_count 0–20, poll_option, message. Hồi âm lưu dạng accept + status 'reply'.
 - `uploads`: object_key, url, ip_hash, owner_id, letter_id (NULL = mồ côi), orphaned_at. Hàm `set_letter_uploads` chỉ gắn ảnh có owner_id trùng chủ thư; `take_orphan_uploads` cho cron.
 - `rate_events`: sổ đếm giới hạn.
 - `site_metrics`, `site_reviews` (`0004`, thêm cột `approved` ở `0005`): lượt truy cập và đánh giá trang chủ có kiểm duyệt.
+- `0006`: hàm `count_registered_users` (đếm tài khoản thật) và `purge_stale_guests` (dọn khách bỏ dở); chỉ service role gọi được.
 - RLS bật trên mọi bảng, không policy; chỉ service role.
 
 ### 5.3. Hợp đồng dữ liệu (`src/types/letter.ts`, kiểm bằng `src/lib/validation.ts`)
@@ -400,13 +403,13 @@ export const PRINT_CONFIG = {
 | GET | /api/community | Công khai | Thống kê và đánh giá trang chủ |
 | POST | /api/community/visit | Origin | Tăng lượt truy cập |
 | POST | /api/community/reviews | Origin + giới hạn | Gửi đánh giá |
-| GET | /api/cron/cleanup | Header `Authorization: Bearer $CRON_SECRET` | Dọn thư hết hạn, upload mồ côi, sổ đếm. Lịch hằng ngày trong `cleanup.yml` (C-07) |
+| GET | /api/cron/cleanup | Header `Authorization: Bearer $CRON_SECRET` | Dọn thư hết hạn, upload mồ côi, sổ đếm, phiên khách bỏ dở. Lịch hằng ngày trong `cleanup.yml` (C-07) |
 | GET | /auth/callback | — | Hoàn tất đăng nhập Supabase (chỉ chuyển hướng nội bộ) |
 
 Mở rộng cho FR-19: thêm tin nhắn iframe → trình soạn `{ source: 'pls-preview', type: 'select', sectionId }` trong `preview-bridge.ts`; không thêm API.
 
 ## 6. Lộ trình & quy tắc làm việc
-- Chặng 1–4 và bộ FR-18 → FR-21 đều đã code xong; thêm link hồi âm (`T-86`), ảnh in tiệm ảnh (`T-87`) và trang người nhận 5 thứ tiếng (`T-88`) ngày 10/12/2026 (411 unit tests pass, `eslint`, `typecheck` pass; `next build` chạy trên CI). Các lỗi đã ghi (`B11`, `H6`, `T-84`, `T-85`) đều đã sửa. Phần còn lại gồm: chạy các Gate kiểm thử vật lý / máy thật của Chủ dự án (`T-49`, `T-23A`, `T-56`, `T-61`, `T-73`, `T-23B`), gắn Google OAuth Client ID/Secret trên Supabase, và bước ra mắt (`T-25`). Cron dọn dữ liệu đã chạy thành công trên production (`T-76`).
+- Chặng 1–4 và bộ FR-18 → FR-21 đều đã code xong; thêm link hồi âm (`T-86`), ảnh in tiệm ảnh (`T-87`) và trang người nhận 5 thứ tiếng (`T-88`) ngày 10/12/2026, thêm phiên khách (`T-89`) (416 unit tests pass, `eslint`, `typecheck` pass; `next build` chạy trên CI). Các lỗi đã ghi (`B11`, `H6`, `T-84`, `T-85`) đều đã sửa. Phần còn lại gồm: chạy các Gate kiểm thử vật lý / máy thật của Chủ dự án (`T-49`, `T-23A`, `T-56`, `T-61`, `T-73`, `T-23B`), gắn Google OAuth Client ID/Secret trên Supabase, và bước ra mắt (`T-25`). Cron dọn dữ liệu đã chạy thành công trên production (`T-76`).
 - Quy tắc bắt buộc: (1) PDF thiệp = ảnh chụp Stage `pixelRatio: 2`, đã ẩn Transformer và khung lề; chữ phong bì cũng là ảnh; không `pdf.text()`; (2) chỉ lưu tọa độ logic `1760 x 1240`, kích thước in chỉ từ `PRINT_CONFIG`; (3) miễn phí hoàn toàn (đã bỏ Donate QR); (4) commit sau mỗi task.
 
 ## 7. Cần chủ dự án chốt & trạng thái thực tế
