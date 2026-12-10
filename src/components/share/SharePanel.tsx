@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { createQrBlob, letterUrl, quietZone } from "@/lib/render/qr";
 import type { CanvasData } from "@/types/letter";
 import { CopyButton } from "./CopyButton";
+import { PhotoPrintButton } from "./PhotoPrintButton";
 import { PrintDialog } from "./PrintDialog";
 import { PrintGuide } from "./PrintGuide";
 
@@ -145,6 +146,10 @@ export function SharePanel({
             recipientName,
             background: !hideBackground,
           }}
+        />
+        <PhotoPrintButton
+          fileName={`thiep-in-anh-${slug}.jpg`}
+          input={{ canvas, qrUrl: url, background: !hideBackground }}
         />
         <Toggle
           label="Ẩn nền phong bì và thiệp khi in (giấy Kraft hoặc giấy màu)"

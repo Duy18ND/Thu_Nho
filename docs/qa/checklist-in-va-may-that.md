@@ -29,11 +29,11 @@ Chạy trên bản build cục bộ (code giống `main` tại `18da2c1`). Đi�
 | Bật giảm chuyển động: không còn hoạt ảnh lặp; tắt: tuyết có chạy | ✅ cả 2 |
 | Sửa chữ: hộp nhập ở đầu màn hình, ô nhập được focus | ✅ cả 2 |
 | Bấm Xong: hộp đóng, focus về nút "Sửa chữ"; cả lần gõ là 1 bước Hoàn tác | ✅ cả 2 |
-| Nút Quay lại đóng hộp sửa chữ | ❌ **lỗi thật**, tái hiện được trên trang thật; đã sửa, chờ kiểm lại sau khi deploy (xem dưới) |
+| Nút Quay lại đóng hộp sửa chữ | ✅ **đã sửa**: lỗi tái hiện được trên trang thật, đã kiểm lại trên production sau khi deploy (xem dưới) |
 | Phóng to / Vừa màn hình bấm được | ✅ cả 2 |
 | Trang web: focus ô nhập thì bảng mở toàn màn hình | chưa chạy xong (kịch bản test cần sửa, sau đó máy hết tài nguyên để build lại) |
 
-**Lỗi nút Quay lại (đã sửa trong code, chờ kiểm lại):** sau khi sửa chữ và bấm **Xong** một lần, lần mở hộp tiếp theo bấm Quay lại của Android không đóng hộp; bấm thêm lần nữa thì rời trình soạn. Nguyên nhân: cờ "bỏ qua lần lùi do app gọi" không được tắt. Đã sửa bằng `src/lib/editor/own-back.ts`, có 4 unit test.
+**Lỗi nút Quay lại (đã sửa, đã kiểm trên production):** sau khi sửa chữ và bấm **Xong** một lần, lần mở hộp tiếp theo bấm Quay lại của Android không đóng hộp; bấm thêm lần nữa thì rời trình soạn. Nguyên nhân: cờ "bỏ qua lần lùi do app gọi" không được tắt. Đã sửa bằng `src/lib/editor/own-back.ts`, có 4 unit test.
 
 **Không tự động được** (vẫn cần bạn): in giấy thật, gấp phong bì, quét QR trên giấy, Safari thật, bộ gõ Telex/VNI thật, nhạc phát trên điện thoại, kéo thả bằng ngón tay, hiệu ứng mượt trên máy tầm trung, app nhúng Zalo/Messenger, RSVP và `?to=` trên thiệp đã xuất bản.
 
@@ -92,6 +92,12 @@ Nếu máy in không tự in 2 mặt được với giấy dày: in trang 1, đ�
 
 Chụp ảnh bộ thiệp đã gấp xong lưu vào `docs/qa/screens/in-thu.jpg`. Ảnh này dùng được cho bài đăng Threads.
 
+### In ở tiệm ảnh khổ 10×15 (`T-87`, cho người không có máy in giấy dày)
+- [ ] Ở cửa sổ sau khi xuất bản (hoặc trang chi tiết thiệp trong **Thiệp của tôi**), bấm **Tải ảnh in ở tiệm ảnh (10×15)**. Gửi ảnh cho tiệm, dặn **in khổ 10×15, tràn viền, không cắt ảnh**.
+- [ ] Ảnh in ra không mất chữ hay QR ở mép; hai vạch gập ngắn ở mép trái và phải vẫn còn thấy.
+- [ ] Gập đôi theo vạch, mặt trước ra ngoài: lật thiệp lại thì mặt sau (có QR) đọc xuôi chiều.
+- [ ] Quét QR trên ảnh in bằng camera: mở đúng link thiệp.
+
 **Lỗi Buổi 1:**
 -
 
@@ -126,6 +132,11 @@ Mở link thiệp thử. Làm cột iPhone trước, rồi Android.
 - [ ] `/xem-thu/holiday-tet-red`
 
 Không có chữ trong ngoặc `[...]`, không có trang lỗi.
+
+**Link hồi âm** (`T-86`): thiệp cưới giữ dòng "Làm một lá thư miễn phí" ở cuối trang, nên cần thêm 1 thiệp ngắn từ mẫu **Tỏ tình** có điền **Tên người gửi**. Xuất bản rồi mở trên điện thoại:
+- [ ] Cuối trang có dòng "Viết thư hồi âm cho [tên người gửi]".
+- [ ] Bấm vào: mở trình soạn mẫu Tỏ tình, ô **Tên người nhận** đã điền sẵn tên đó.
+- [ ] Xóa thiệp này cùng lúc với thiệp thử ở cuối Buổi 4.
 
 **Hiệu ứng "Vuốt xé mép phong bì"** (`T-65`): đổi kiểu mở trong thiệp thử sang **xé phong bì**, xuất bản lại rồi mở trên điện thoại.
 | Kiểm tra | iPhone | Android |

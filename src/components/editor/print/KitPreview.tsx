@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useSyncExternalStore, type ReactNode } from "react";
 import { LetterView } from "@/components/letter/LetterView";
+import { PhotoPrintButton } from "@/components/share/PhotoPrintButton";
 import { PrintDialog } from "@/components/share/PrintDialog";
 import { PrintGuide } from "@/components/share/PrintGuide";
 import type { SheetSide } from "@/lib/client/export-pdf";
@@ -80,6 +81,10 @@ export function KitPreview() {
                 recipientName,
                 background: !hideBackground,
               }}
+            />
+            <PhotoPrintButton
+              fileName="thiep-in-anh-thu.jpg"
+              input={{ canvas, qrUrl, background: !hideBackground }}
             />
             <p className="rounded-md bg-accent p-2 text-xs">
               <strong>Bản thử để kiểm tra khổ giấy:</strong> mã QR mở trang mẫu, chưa phải thư của
