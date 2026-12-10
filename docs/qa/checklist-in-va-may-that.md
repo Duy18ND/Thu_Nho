@@ -138,6 +138,12 @@ Không có chữ trong ngoặc `[...]`, không có trang lỗi.
 - [ ] Bấm vào: mở trình soạn mẫu Tỏ tình, ô **Tên người nhận** đã điền sẵn tên đó.
 - [ ] Xóa thiệp này cùng lúc với thiệp thử ở cuối Buổi 4.
 
+**Ngôn ngữ trang người nhận** (`T-88`): dùng thiệp Tỏ tình ở trên.
+- [ ] Đặt điện thoại sang tiếng Anh rồi mở thư: vẫn là tiếng Việt (vì thư viết tiếng Việt).
+- [ ] Trong trình soạn chọn `Trang web → Phong cách → Ngôn ngữ trang người nhận → 日本語`, lưu lại, mở thư: nút và lời nhắc là tiếng Nhật, chữ Nhật không bị lỗi ô vuông.
+- [ ] Đổi về `Tự động`, viết lời nhắn bằng tiếng Anh, lưu lại, mở trên điện thoại để tiếng Hàn (hoặc Nhật): nút và lời nhắc theo thứ tiếng của máy.
+- [ ] Dán link vào Zalo / Messenger: tiêu đề xem trước đúng thứ tiếng.
+
 **Hiệu ứng "Vuốt xé mép phong bì"** (`T-65`): đổi kiểu mở trong thiệp thử sang **xé phong bì**, xuất bản lại rồi mở trên điện thoại.
 | Kiểm tra | iPhone | Android |
 |---|---|---|

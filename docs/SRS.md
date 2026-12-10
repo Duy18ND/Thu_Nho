@@ -28,7 +28,7 @@
 | cập nhật 01/12/2026 | Hoàn thiện 12 mẫu + hiệu ứng đợt 2; duyệt đánh giá & giới hạn lượt truy cập trang chủ; nâng cấp nút đăng nhập Google (`AuthForm.tsx`); tự động lưu bản nháp cục bộ (`localStorage`); gỡ bỏ hẳn tính năng Donate QR; dọn tài liệu dư thừa. |
 | cập nhật 05/12/2026 | Trình soạn mở cho khách dùng thử, chỉ đăng nhập khi xuất bản; gợi ý 4 bước; thẻ đánh giá nhanh sau xuất bản; thêm 3 mẫu Noel & Tết (tổng 15). Sửa lỗi: giữ nháp đang điền dở, dời ngày mẫu đã qua, cảnh báo chữ mẫu trước khi xuất bản, giữ `next` khi đăng nhập hỏng, ảnh QR xem trước (`H6`), mẫu `holiday` thiếu phần tương tác (`T-84`), trang xem thử còn chữ trong ngoặc (`T-85`). |
 | cập nhật 06/12/2026 | Gắn secret `SITE_URL`, `CRON_SECRET` trên GitHub; cron dọn dữ liệu chạy tay thành công trên production (`T-76`). |
-| cập nhật 10/12/2026 | Sửa nút quay lại của Android không đóng hộp sửa chữ từ lần mở thứ ba (`b5f838a`, đã kiểm trên production); QR của bản in thử mở đúng trang xem thử của mẫu đang dùng (`1ce37dc`). Thêm link `Viết thư hồi âm` cuối trang người nhận (`T-86`) và ảnh in ở tiệm ảnh khổ 10×15 (`T-87`). |
+| cập nhật 10/12/2026 | Sửa nút quay lại của Android không đóng hộp sửa chữ từ lần mở thứ ba (`b5f838a`, đã kiểm trên production); QR của bản in thử mở đúng trang xem thử của mẫu đang dùng (`1ce37dc`). Thêm link `Viết thư hồi âm` cuối trang người nhận (`T-86`), ảnh in ở tiệm ảnh khổ 10×15 (`T-87`) và giao diện trang người nhận 5 thứ tiếng (Việt, Anh, Trung, Nhật, Hàn), mặc định tự nhận (`T-88`). |
 
 ## 1. Tổng quan & phạm vi
 
@@ -137,6 +137,7 @@ Vùng viết bút thật: khối dòng kẻ / chấm bi (`lined_area`). Bút v�
 - `?to=` được decode, đổi gạch ngang thành khoảng trắng, tối đa 50 ký tự, hiển thị dạng văn bản thuần.
 - Mở thư (cách mở theo FR-15) → bật nhạc → trang web cuộn (FR-10). Thư chưa có `sections` hiển thị hai mặt thiệp (chạm để phóng to) + các khối + dòng credit.
 - `view_count` chỉ tăng khi mở thư, không tăng trong `GET`, bỏ qua chủ thiệp; giới hạn 10 lần/giờ mỗi IP mỗi thư.
+- **Ngôn ngữ trang người nhận** (`T-88`, `src/lib/i18n/`): chữ giao diện (mở thư, nhạc, lời nhắc, các khối RSVP / Đồng ý / Bình chọn / Hồi âm, chân trang, ngày tháng, tiêu đề xem trước khi chia sẻ link, trang thư không tồn tại / hết hạn) có tiếng Việt, Anh, Trung giản thể, Nhật, Hàn. Nội dung người gửi viết không dịch. Người gửi chọn ở `Trang web → Phong cách → Ngôn ngữ trang người nhận`; mặc định `Tự động` (`web_config.locale` trống hoặc `auto`): (1) thư viết tiếng Việt / Trung / Nhật / Hàn thì theo đúng thứ tiếng đó (tiếng Việt: từ 30% số từ có dấu tiếng Việt trở lên); (2) không nhận ra (ví dụ tiếng Anh) thì theo `Accept-Language` của máy người nhận; (3) máy dùng thứ tiếng chưa hỗ trợ thì tiếng Anh. Thuộc tính `lang` theo thứ tiếng của nội dung để chữ Hán chọn đúng kiểu Trung / Nhật. Lỗi máy chủ (viết tiếng Việt) hiện thành câu chung ở thứ tiếng khác. Trình soạn và trang chủ vẫn chỉ có tiếng Việt; link hồi âm ở thứ tiếng khác ghi rõ trình soạn bằng tiếng Việt. Chưa có phông chữ riêng cho chữ Trung / Nhật / Hàn: dùng phông của máy.
 - **Viết thư hồi âm** (`T-86`, `src/components/viewer/ReplyLink.tsx`): dòng dẫn cuối trang là `Viết thư hồi âm cho [người gửi]`, mở `/editor?template=[dịp]&hoi-am=[người gửi]`; trình soạn tạo thư mới cùng dịp và điền sẵn tên người gửi cũ vào `Tên người nhận` (đã làm sạch như `?to=`). Thiệp cưới (khách đã trả lời bằng RSVP) và trang `/xem-thu` giữ link `Làm một lá thư miễn phí` về trang chủ.
 
 ### FR-09 — Chia sẻ (đã gỡ ủng hộ QR)
@@ -378,7 +379,7 @@ export const PRINT_CONFIG = {
 ### 5.3. Hợp đồng dữ liệu (`src/types/letter.ts`, kiểm bằng `src/lib/validation.ts`)
 - `canvas_data = { version: 2; width: 1760; height: 1240; faces: { front, inside }: { background, elements[] }; writingPage; letter; envelope: { monogram; line; frontText?; fontFamily } }`. `writingPage`, `letter` không dùng (FR-11).
 - `CanvasElement`: id, type (`text | image | svg_icon | sticker_img | handwriting | lined_area | qr_code`), x, y, width?, height?, rotation, zIndex, locked?, các trường riêng (text, fontFamily, fontSize, fill, align, src, frame, filter, focus, borderWidth, borderColor, iconId, points, strokeWidth, lineStyle).
-- `web_config = { recipientName; senderName; envelopeColor; waxSealColor; audio: { enabled; trackId; startTime; volume; customUrl?; customName? }; blocks: { acceptButton?; rsvp?; poll?; reply? }; sections?: WebSection[]; style?: WebStyleConfig }`.
+- `web_config = { recipientName; senderName; envelopeColor; waxSealColor; audio: { enabled; trackId; startTime; volume; customUrl?; customName? }; blocks: { acceptButton?; rsvp?; poll?; reply? }; sections?: WebSection[]; style?: WebStyleConfig; locale?: "auto" | "vi" | "en" | "zh" | "ja" | "ko" }`.
 - `WebStyleConfig = { theme; intensity; accent?; font?; textScale?; open?; textReveal?; photo?; particle?; counter?; celebrate?; garland? }`.
 - Giới hạn chính (`LIMITS`): 5 thiệp đang hoạt động; 4 ảnh thiệp; 12 ảnh web; 8 ảnh Photobooth; 300 phần tử thiệp; 16 phần web; 3 khung tự do x 60 phần tử; thân request <= 1 MB.
 - Mọi trường thêm sau v1.4 là tùy chọn để thư cũ vẫn hợp lệ. Quy tắc này áp dụng cho mọi thay đổi v2.0.
@@ -405,7 +406,7 @@ export const PRINT_CONFIG = {
 Mở rộng cho FR-19: thêm tin nhắn iframe → trình soạn `{ source: 'pls-preview', type: 'select', sectionId }` trong `preview-bridge.ts`; không thêm API.
 
 ## 6. Lộ trình & quy tắc làm việc
-- Chặng 1–4 và bộ FR-18 → FR-21 đều đã code xong; thêm link hồi âm (`T-86`) và ảnh in tiệm ảnh (`T-87`) ngày 10/12/2026 (395 unit tests pass, `eslint`, `typecheck` pass; `next build` chạy trên CI). Các lỗi đã ghi (`B11`, `H6`, `T-84`, `T-85`) đều đã sửa. Phần còn lại gồm: chạy các Gate kiểm thử vật lý / máy thật của Chủ dự án (`T-49`, `T-23A`, `T-56`, `T-61`, `T-73`, `T-23B`), gắn Google OAuth Client ID/Secret trên Supabase, và bước ra mắt (`T-25`). Cron dọn dữ liệu đã chạy thành công trên production (`T-76`).
+- Chặng 1–4 và bộ FR-18 → FR-21 đều đã code xong; thêm link hồi âm (`T-86`), ảnh in tiệm ảnh (`T-87`) và trang người nhận 5 thứ tiếng (`T-88`) ngày 10/12/2026 (411 unit tests pass, `eslint`, `typecheck` pass; `next build` chạy trên CI). Các lỗi đã ghi (`B11`, `H6`, `T-84`, `T-85`) đều đã sửa. Phần còn lại gồm: chạy các Gate kiểm thử vật lý / máy thật của Chủ dự án (`T-49`, `T-23A`, `T-56`, `T-61`, `T-73`, `T-23B`), gắn Google OAuth Client ID/Secret trên Supabase, và bước ra mắt (`T-25`). Cron dọn dữ liệu đã chạy thành công trên production (`T-76`).
 - Quy tắc bắt buộc: (1) PDF thiệp = ảnh chụp Stage `pixelRatio: 2`, đã ẩn Transformer và khung lề; chữ phong bì cũng là ảnh; không `pdf.text()`; (2) chỉ lưu tọa độ logic `1760 x 1240`, kích thước in chỉ từ `PRINT_CONFIG`; (3) miễn phí hoàn toàn (đã bỏ Donate QR); (4) commit sau mỗi task.
 
 ## 7. Cần chủ dự án chốt & trạng thái thực tế
