@@ -197,7 +197,7 @@ function useLocalDraft(scope: DraftScope, autoResume: boolean) {
   useEffect(() => {
     let active = true;
     initialScopeRef.current = scope;
-    Promise.resolve().then(() => {
+    void Promise.resolve().then(() => {
       if (!active) return;
       const state = useEditorStore.getState();
       if (state.doc !== state.savedDoc) {
@@ -238,7 +238,7 @@ function useLocalDraft(scope: DraftScope, autoResume: boolean) {
         clearLocalDraft(initialScopeRef.current);
         clearLocalDraft(activeScope);
         wasDirtyRef.current = false;
-        Promise.resolve().then(() => {
+        void Promise.resolve().then(() => {
           setDraftSavedAt(null);
           setResumedNotice(false);
         });

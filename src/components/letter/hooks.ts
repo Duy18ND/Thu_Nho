@@ -29,7 +29,7 @@ export const fontFamilyOf = (name: FontName | undefined) =>
  * dùng làm key để Konva đo và vẽ lại chữ.
  */
 export function useFontsKey(names: FontName[], sample: string): string {
-  const request = [...new Set(names)].sort().join("|");
+  const request = [...new Set(names)].sort((a, b) => a.localeCompare(b, "en")).join("|");
   const [ready, setReady] = useState("");
   useEffect(() => {
     let active = true;
@@ -37,7 +37,7 @@ export function useFontsKey(names: FontName[], sample: string): string {
       .split("|")
       .filter(Boolean)
       .map((name) => document.fonts.load(`48px ${fontFamilyOf(name as FontName)}`, sample));
-    Promise.allSettled(loads).then(() => active && setReady(`${request}:${sample.length}`));
+    void Promise.allSettled(loads).then(() => active && setReady(`${request}:${sample.length}`));
     return () => {
       active = false;
     };
