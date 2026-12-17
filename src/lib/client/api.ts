@@ -1,8 +1,22 @@
 import type { ResponseInput } from "@/lib/validation";
 import type { LetterPayload, LetterSummary, ManagedLetter } from "@/types/letter";
 
+/** Lỗi HTTP có mã trạng thái để giao diện xử lý riêng (vd 404 đã xóa, 503 tạm thời). */
+export class ApiRequestError extends Error {
+  readonly status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
 /** Phiên đăng nhập hết hạn hoặc chưa đăng nhập: giao diện nên đưa người dùng tới /dang-nhap. */
-export class AuthRequiredError extends Error {}
+export class AuthRequiredError extends ApiRequestError {
+  constructor(message: string) {
+    super(401, message);
+  }
+}
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, { credentials: "same-origin", ...init }).catch(() => {
@@ -12,7 +26,9 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   if (response.status === 401) {
     throw new AuthRequiredError(body.error ?? "Bạn cần đăng nhập để làm việc này");
   }
-  if (!response.ok) throw new Error(body.error ?? "Có lỗi xảy ra, vui lòng thử lại.");
+  if (!response.ok) {
+    throw new ApiRequestError(response.status, body.error ?? "Có lỗi xảy ra, vui lòng thử lại.");
+  }
   return body as T;
 }
 

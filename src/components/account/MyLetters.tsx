@@ -8,7 +8,7 @@ import { CuteLoader } from "@/components/cute/CuteLoader";
 import { FloatingHearts } from "@/components/cute/FloatingHearts";
 import { LetterView } from "@/components/letter/LetterView";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { AuthRequiredError, deleteMyLetter, listMyLetters } from "@/lib/client/api";
+import { ApiRequestError, AuthRequiredError, deleteMyLetter, listMyLetters } from "@/lib/client/api";
 import { formatDate, letterNames } from "@/lib/my-letters";
 import { getSeenResponses, unreadResponseCount } from "@/lib/response-seen";
 import { loginPath } from "@/lib/safe-redirect";
@@ -29,6 +29,7 @@ function LetterCard({
   unread,
   index,
   onDeleted,
+  onSync,
 }: {
   index: number;
   letter: LetterSummary;
@@ -36,6 +37,7 @@ function LetterCard({
   now: number;
   unread: number;
   onDeleted: (id: string) => void;
+  onSync: () => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -70,6 +72,14 @@ function LetterCard({
       await deleteMyLetter(letter.id);
       onDeleted(letter.id);
     } catch (cause) {
+      if (cause instanceof ApiRequestError && cause.status === 404) {
+        onDeleted(letter.id);
+        return;
+      }
+      if (cause instanceof ApiRequestError && cause.status >= 500) {
+        // Trường hợp Worker chạm giới hạn tạm thời sau khi DB đã xóa: đồng bộ lại danh sách.
+        onSync();
+      }
       setError(cause instanceof Error ? cause.message : "Chưa xóa được, hãy thử lại.");
       setBusy(false);
     }
@@ -83,6 +93,7 @@ function LetterCard({
       <Link
         ref={thumbRef}
         href={`/thiep-cua-toi/${letter.id}`}
+        prefetch={false}
         className="block overflow-hidden rounded-sm border"
         aria-label={`Mở chi tiết ${name}`}
       >
@@ -94,7 +105,7 @@ function LetterCard({
       </Link>
       <div className="space-y-1">
         <h2 className="font-semibold">
-          <Link href={`/thiep-cua-toi/${letter.id}`} className="hover:underline">
+          <Link href={`/thiep-cua-toi/${letter.id}`} prefetch={false} className="hover:underline">
             {name}
           </Link>
         </h2>
@@ -110,6 +121,7 @@ function LetterCard({
           {unread > 0 && (
             <Link
               href={`/thiep-cua-toi/${letter.id}`}
+              prefetch={false}
               className="inline-flex items-center rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-primary-foreground"
             >
               +{unread} mới
@@ -118,11 +130,12 @@ function LetterCard({
         </p>
       </div>
       <div className="mt-auto flex flex-wrap gap-2">
-        <Link href={`/editor?id=${letter.id}`} className={buttonVariants({ size: "sm" })}>
+        <Link href={`/editor?id=${letter.id}`} prefetch={false} className={buttonVariants({ size: "sm" })}>
           <Pencil /> Sửa
         </Link>
         <Link
           href={`/thiep-cua-toi/${letter.id}`}
+          prefetch={false}
           className={buttonVariants({ variant: "outline", size: "sm" })}
         >
           QR, PDF & chia sẻ
@@ -268,6 +281,7 @@ export function MyLetters() {
               onDeleted={(id) =>
                 setState({ ...state, letters: state.letters.filter((l) => l.id !== id) })
               }
+              onSync={reload}
             />
           ))}
       </ul>

@@ -922,6 +922,7 @@ export function ScrollStory({
                         slug={letter.slug}
                         recipient={name}
                         preview={preview}
+                        editing={editing}
                         celebrate={celebrate}
                         intensity={intensity}
                         block={blocks.acceptButton}

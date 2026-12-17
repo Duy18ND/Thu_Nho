@@ -281,6 +281,8 @@ function MessageFields({ section }: { section: Of<"message"> }) {
 }
 
 function EndingFields({ section }: { section: Of<"ending"> }) {
+  const sender = useEditorStore((s) => s.doc.web_config.senderName);
+  const setWebConfig = useEditorStore((s) => s.setWebConfig);
   return (
     <>
       <TextArea
@@ -289,6 +291,13 @@ function EndingFields({ section }: { section: Of<"ending"> }) {
         value={section.text}
         maxLength={LIMITS.maxEndingText}
         onChange={(text) => patch(section, { text }, "text")}
+      />
+      <TextInput
+        label="Tên người gửi (hiện trên phong bì & link hồi âm)"
+        placeholder="VD: Duy"
+        value={sender}
+        maxLength={LIMITS.maxNameLength}
+        onChange={(senderName) => setWebConfig({ senderName }, "sender")}
       />
       <TextInput
         label="Chữ ký (để trống sẽ lấy tên người gửi)"

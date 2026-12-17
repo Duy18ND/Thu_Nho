@@ -16,7 +16,7 @@ const STEPS = [
   {
     icon: Palette,
     title: "Thiết kế",
-    body: "Chọn mẫu, trang trí thiệp và trang web, thêm nhạc nền hoàn toàn tự do — chỉ đăng nhập khi xuất bản.",
+    body: "Chọn mẫu, trang trí thiệp và trang web, thêm nhạc nền hoàn toàn tự do — xuất bản ngay không cần đăng nhập.",
   },
   {
     icon: Scissors,
