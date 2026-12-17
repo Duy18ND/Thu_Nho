@@ -1,5 +1,5 @@
 import { findIcon } from "@/lib/icons";
-import { MEMES } from "@/lib/stickers";
+import { ALL_STICKERS } from "@/lib/stickers";
 import type { CanvasElement } from "@/types/letter";
 
 const MAX_SNIPPET = 28;
@@ -15,8 +15,8 @@ export function layerLabel(element: CanvasElement): string {
     case "image":
       return "Ảnh";
     case "sticker_img": {
-      const meme = MEMES.find((m) => m.src === element.src);
-      return meme ? `Sticker: ${meme.label}` : "Sticker";
+      const sticker = ALL_STICKERS.find((m) => m.src === element.src);
+      return sticker ? `Sticker: ${sticker.label}` : "Sticker";
     }
     case "svg_icon": {
       const icon = findIcon(element.iconId);

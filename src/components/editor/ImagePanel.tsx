@@ -9,6 +9,7 @@ import { defaultImageBorder } from "@/lib/render/image-frame";
 import type { ImageFilter, ImageFrame } from "@/types/letter";
 import { ColorField } from "./ColorField";
 import { FocusPicker } from "./FocusPicker";
+import { GoogleFlowPromptHelper } from "./GoogleFlowPromptHelper";
 import { Choice, Section } from "./ui";
 import { useImageUpload } from "./useImageUpload";
 
@@ -100,6 +101,7 @@ export function ImagePanel() {
           {error}
         </p>
       )}
+      <GoogleFlowPromptHelper target="card" />
 
       {selected && (
         <>

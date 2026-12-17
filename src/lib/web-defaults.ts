@@ -27,6 +27,14 @@ const DEFAULT_SIGNATURES: Record<TemplateType, string> = {
   holiday: "Bạn thân của cậu",
 };
 
+/** Ảnh bìa minh họa tĩnh (960×720 WebP) gắn sẵn cho 4 dịp mẫu & trang xem thử. */
+export const SAMPLE_COVER_SRC: Record<TemplateType, string> = {
+  confession: "/samples/confession-cover.webp",
+  wedding: "/samples/wedding-cover.webp",
+  dinner: "/samples/dinner-cover.webp",
+  holiday: "/samples/holiday-cover.webp",
+};
+
 const CLEAN_HERO_LEAD: Record<TemplateType, string> = {
   confession: "Có vài điều nhỏ mình muốn gửi riêng cho cậu.",
   wedding: "Rất mong có bạn chung vui trong ngày trọng đại của tụi mình.",
@@ -95,7 +103,12 @@ export function readyWebSections(type: TemplateType): WebSection[] {
   return defaultWebSections(type, "editor").map((section): WebSection => {
     switch (section.type) {
       case "hero":
-        return { ...section, enabled: true, lead: copy.hero };
+        return {
+          ...section,
+          enabled: true,
+          image: { src: SAMPLE_COVER_SRC[type], fit: "cover" },
+          lead: copy.hero,
+        };
       case "message":
         return copy.messageBody
           ? {
@@ -147,6 +160,7 @@ export function defaultWebSections(
           id,
           type: "hero",
           enabled: true,
+          ...(isPreview ? { image: { src: SAMPLE_COVER_SRC[type], fit: "cover" as const } } : {}),
           lead: isPreview ? section.lead : CLEAN_HERO_LEAD[type],
         };
       case "first_day":

@@ -62,6 +62,10 @@ export const LIMITS = {
 
 export { isHttpUrl };
 
+/** Ảnh bìa minh họa tĩnh trong `public/samples/*.webp` (không tính vào hạn mức tải lên). */
+export const isBuiltInSampleImage = (value: string): boolean =>
+  /^\/samples\/[\w-]+\.webp$/.test(value);
+
 const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Màu phải có dạng #RRGGBB");
 const coordinate = z.number().min(-5000).max(7000);
 const size = z.number().positive().max(7000);
@@ -70,7 +74,10 @@ const unit = z.number().min(0).max(1);
 export const imageFocusSchema = z.strictObject({ x: unit, y: unit });
 
 export const webImageSchema = z.strictObject({
-  src: z.string().max(500).refine(isHttpUrl, "URL ảnh không hợp lệ"),
+  src: z
+    .string()
+    .max(500)
+    .refine((value) => isHttpUrl(value) || isBuiltInSampleImage(value), "URL ảnh không hợp lệ"),
   fit: z.enum(IMAGE_FITS).optional(),
   focus: imageFocusSchema.optional(),
   size: z.number().min(40).max(100).optional(),
@@ -175,7 +182,7 @@ export function collectWebImageUrls(web?: Pick<WebConfig, "sections">): string[]
       }
     }
   }
-  return [...new Set(urls)];
+  return [...new Set(urls.filter((url) => !isBuiltInSampleImage(url)))];
 }
 
 /**
@@ -195,7 +202,7 @@ export function collectUserImageUrls(
     urls.push(...collectWebImageUrls(web));
     if (web.audio?.customUrl) urls.push(web.audio.customUrl);
   }
-  return [...new Set(urls)];
+  return [...new Set(urls.filter((url) => !isBuiltInSampleImage(url)))];
 }
 
 const faceSchema = z.strictObject({

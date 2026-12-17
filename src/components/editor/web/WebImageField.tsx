@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useEditorStore } from "@/lib/editor/store";
 import type { ImageFit, ImageFrame, WebImage } from "@/types/letter";
 import { FocusPicker } from "../FocusPicker";
+import { GoogleFlowPromptHelper } from "../GoogleFlowPromptHelper";
 import { Choice, Slider } from "../ui";
 import { useImageUpload } from "../useImageUpload";
 
@@ -137,6 +138,7 @@ export function WebImageField({
           {error}
         </p>
       )}
+      <GoogleFlowPromptHelper target="web" />
     </div>
   );
 }
