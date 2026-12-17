@@ -4,7 +4,13 @@ import { useState } from "react";
 import { currentElements, currentHeight, useEditorStore } from "@/lib/editor/store";
 import { findIcon, ICON_CATEGORIES, ICON_VIEWBOX, ICONS, type LetterIcon } from "@/lib/icons";
 import { PRINT_CONFIG } from "@/lib/print-config";
-import { DEFAULT_STICKER_TAB, MEMES, STICKER_SIZE_PX, type StickerTab } from "@/lib/stickers";
+import {
+  ART_STICKERS,
+  DEFAULT_STICKER_TAB,
+  MEMES,
+  STICKER_SIZE_PX,
+  type StickerTab,
+} from "@/lib/stickers";
 import { ColorField } from "./ColorField";
 import { Choice, Section } from "./ui";
 
@@ -12,6 +18,7 @@ const ICON_SIZE_PX = 200;
 const ICON_COLORS = ["#8E2424", "#2B2623", "#C8A882", "#5F7A5A", "#243B5A", "#E0455E", "#FFFFFF"];
 const TABS: { value: StickerTab; label: string }[] = [
   ...ICON_CATEGORIES.map(({ id, label }) => ({ value: id, label })),
+  { value: "art", label: "Minh họa" },
   { value: "meme", label: "Meme & Tấu hài" },
 ];
 
@@ -58,27 +65,27 @@ export function StickerPanel() {
       <Choice options={TABS} value={tab} onChange={setChosen} />
 
       <div className="grid grid-cols-4 gap-2">
-        {tab === "meme"
-          ? MEMES.map((meme) => (
+        {tab === "meme" || tab === "art"
+          ? (tab === "art" ? ART_STICKERS : MEMES).map((sticker) => (
               <button
-                key={meme.id}
+                key={sticker.id}
                 type="button"
-                title={meme.label}
+                title={sticker.label}
                 onClick={() =>
                   addElement({
                     type: "sticker_img",
-                    src: meme.src,
+                    src: sticker.src,
                     ...centeredBox(STICKER_SIZE_PX, STICKER_SIZE_PX),
                   })
                 }
                 className="rounded-md border bg-card p-1 hover:bg-accent"
               >
-                {/* eslint-disable-next-line @next/next/no-img-element -- ảnh tĩnh ~10KB */}
+                {/* eslint-disable-next-line @next/next/no-img-element -- ảnh tĩnh <= 30KB */}
                 <img
-                  src={meme.src}
-                  alt={meme.label}
+                  src={sticker.src}
+                  alt={sticker.label}
                   loading="lazy"
-                  className="aspect-square w-full"
+                  className="aspect-square w-full object-contain"
                 />
               </button>
             ))
