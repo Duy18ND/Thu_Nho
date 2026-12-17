@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CuteLoader } from "@/components/cute/CuteLoader";
 import { SharePanel } from "@/components/share/SharePanel";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { AuthRequiredError, deleteMyLetter, getMyLetter } from "@/lib/client/api";
+import { ApiRequestError, AuthRequiredError, deleteMyLetter, getMyLetter } from "@/lib/client/api";
 import { markResponsesSeen } from "@/lib/response-seen";
 import { loginPath } from "@/lib/safe-redirect";
 import { describeResponse, isReplyResponse, summarizeResponses } from "@/lib/responses";
@@ -168,6 +168,10 @@ export function LetterDetail({ id }: { id: string }) {
       await deleteMyLetter(letter.id);
       router.replace("/thiep-cua-toi");
     } catch (cause) {
+      if (cause instanceof ApiRequestError && cause.status === 404) {
+        router.replace("/thiep-cua-toi");
+        return;
+      }
       setError(cause instanceof Error ? cause.message : "Chưa xóa được, hãy thử lại.");
       setDeleting(false);
     }

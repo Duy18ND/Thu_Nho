@@ -31,7 +31,7 @@ Chạy trên bản build cục bộ (code giống `main` tại `18da2c1`). Đi�
 | Bấm Xong: hộp đóng, focus về nút "Sửa chữ"; cả lần gõ là 1 bước Hoàn tác | ✅ cả 2 |
 | Nút Quay lại đóng hộp sửa chữ | ✅ **đã sửa**: lỗi tái hiện được trên trang thật, đã kiểm lại trên production sau khi deploy (xem dưới) |
 | Phóng to / Vừa màn hình bấm được | ✅ cả 2 |
-| Trang web: focus ô nhập thì bảng mở toàn màn hình | chưa chạy xong (kịch bản test cần sửa, sau đó máy hết tài nguyên để build lại) |
+| Trang web: focus ô nhập thì bảng mở toàn màn hình | ✅ **đã xác minh live trên production (17/12/2026)** trên `390×844` — xem [bao-cao-prelaunch.md](bao-cao-prelaunch.md) |
 
 **Lỗi nút Quay lại (đã sửa, đã kiểm trên production):** sau khi sửa chữ và bấm **Xong** một lần, lần mở hộp tiếp theo bấm Quay lại của Android không đóng hộp; bấm thêm lần nữa thì rời trình soạn. Nguyên nhân: cờ "bỏ qua lần lùi do app gọi" không được tắt. Đã sửa bằng `src/lib/editor/own-back.ts`, có 4 unit test.
 
@@ -228,15 +228,9 @@ Trong **Phong cách & Hiệu ứng**, bấm **Xem thử** từng hiệu ứng.
 
 ---
 
-## Nhạc nền (`C-04`, không cần máy)
+## Nhạc nền (`C-04`, đã chốt 17/12/2026)
 
-8 bài nhạc có sẵn chỉ được giữ khi bạn xác nhận quyền dùng công khai.
-
-| Bài | Nguồn / giấy phép | Được dùng công khai? |
-|---|---|---|
-| | | có / không |
-
-Bài nào không chắc quyền dùng thì ghi "không". Tôi sẽ gỡ bài đó trước khi ra mắt.
+8 bài nhạc tích hợp sẵn trong `public/audio/` (`festive-1/2`, `fun-1/2`, `romantic-1/2`, `wedding-1/2` — `16 kHz · mono · 16-bit PCM`, độ dài 7.04s–13.44s, tổng `2.57 MB`) đã được chủ dự án chốt giữ nguyên cho bản ra mắt (nén `.mp3` có thể làm ở đợt tối ưu sau).
 
 ---
 

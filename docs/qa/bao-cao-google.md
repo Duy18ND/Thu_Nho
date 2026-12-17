@@ -23,10 +23,10 @@ Không có lỗi chặn luồng đăng nhập Google. Ghi nhận 2 điểm khác
    - *Kết quả mong đợi theo kịch bản gốc:* Hiện hộp thoại yêu cầu đăng nhập Google trước khi xuất bản rồi quay lại trình soạn.
    - *Kết quả thực tế:* Hệ thống tạo phiên khách và xuất bản ngay lập tức, sau đó gợi ý **Liên kết với Google** ở cuối hộp thoại `Lá thư đã sẵn sàng`. Đây là hành vi đúng với `T-89` nhưng cần cập nhật kịch bản QA nếu muốn kiểm thử thêm luồng **Liên kết với Google** (gồm trường hợp tài khoản Google đã tồn tại).
    - *Ảnh:* [b5-guest-publish-dialog.png](screens/b5-guest-publish-dialog.png), [b5-guest-dashboard.png](screens/b5-guest-dashboard.png)
-2. **Trang thiệp đã xóa trả mã HTTP `200` (nhẹ):**
+2. **Trang thiệp đã xóa trả mã HTTP `200` (nhẹ — ✅ Đã khắc phục ở PR #7 `7cf5c6f`):**
    - *Các bước tái hiện:* Sau khi xóa thiệp thử ở Bước C, mở lại `/l/ldlksjdkp065`.
    - *Kết quả mong đợi:* Không mở được thiệp (nên trả kèm HTTP `404` để trình duyệt/bot nhận biết đúng).
-   - *Kết quả thực tế:* Giao diện chặn truy cập đúng (`Không tìm thấy lá thư`), nhưng mã phản hồi HTTP của document là `200`.
+   - *Kết quả thực tế:* Đã chuyển sang `notFound()` trước khi stream (`src/app/l/[slug]/page.tsx` + `not-found.tsx`), xác minh live trên production trả HTTP `404`.
 
 ## Ghi chú khác
 

@@ -111,11 +111,13 @@ export function AcceptBlock({
   slug,
   recipient,
   preview,
+  editing = false,
   celebrate = "confetti",
   intensity = "medium",
   block,
 }: BlockProps & {
   block: Blocks["acceptButton"];
+  editing?: boolean;
   celebrate?: WebCelebrateEffect;
   intensity?: WebIntensity;
 }) {
@@ -142,7 +144,8 @@ export function AcceptBlock({
     setDodge((cur) => ({ count: cur.count + 1, ...nextDodgeOffset(cur) }));
 
   // Khi bật bắt buộc Đồng ý (dodgeNo): nút Từ chối chạy mãi không bấm được, nút Đồng ý to dần.
-  const mustAccept = block.dodgeNo;
+  // Tắt hiệu ứng chạy trốn trong chế độ Sửa của trình soạn (Bấm thử đang tắt) để chọn phần dễ hơn.
+  const mustAccept = block.dodgeNo && !editing;
   const yesScale = mustAccept ? Math.min(1.24, 1 + dodge.count * 0.05) : 1;
   const tease =
     mustAccept && dodge.count > 0

@@ -263,6 +263,9 @@ export function CommunityReviews() {
               </div>
             </div>
             <input
+              id="review-author-name"
+              name="author_name"
+              autoComplete="name"
               className={inputClass}
               aria-label="Tên của bạn"
               placeholder="Tên của bạn (VD: Minh Anh)"
@@ -275,6 +278,8 @@ export function CommunityReviews() {
               }}
             />
             <textarea
+              id="review-comment"
+              name="comment"
               className={inputClass}
               aria-label="Cảm nhận về Thư Nhỏ"
               placeholder="Viết vài dòng cảm nhận về web nhé..."
